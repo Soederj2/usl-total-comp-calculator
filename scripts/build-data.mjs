@@ -97,16 +97,16 @@ function rng(str) {
   for (const ch of str) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-// 90% range of the on-minus-off xG difference per 90, resampling the club's matches
+// 95% range of the on-minus-off xG difference per 90, resampling the club's matches
 function gapRange(per, seed) {
   const r = rng(seed), n = per.length, out = [];
-  for (let b = 0; b < 600; b++) {
+  for (let b = 0; b < 1000; b++) {
     let on = 0, off = 0, fOn = 0, aOn = 0, fOff = 0, aOff = 0;
     for (let i = 0; i < n; i++) { const x = per[Math.floor(r() * n)]; on += x[0]; off += x[1]; fOn += x[2]; aOn += x[3]; fOff += x[4]; aOff += x[5]; }
     if (on > 0 && off > 0) out.push((fOn - aOn) / on * 90 - (fOff - aOff) / off * 90);
   }
   out.sort((a, b) => a - b);
-  return out.length ? [out[Math.floor(out.length * 0.05)], out[Math.floor(out.length * 0.95)]] : [0, 0];
+  return out.length ? [out[Math.floor(out.length * 0.025)], out[Math.floor(out.length * 0.975)]] : [0, 0];
 }
 
 async function season(lg, yr, list, tm, pn, log) {

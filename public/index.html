@@ -303,7 +303,7 @@ dialog.intro::backdrop{background:rgba(7,15,38,.62)}
         <li>Every-N and escalator bonuses don't pay in proportion to the count, so they're priced from the chance of each possible count: binomial for wins and clean sheets, Poisson for goals and assists, fixed for appearances and starts.</li>
         <li>Win and clean-sheet chances come from Poisson odds on each match's team xG and xG against, averaged over the player's matches and weighted by his minutes. Under 450 minutes the club's season average is used instead.</li>
         <li>Minutes are regulation-equivalent: a full match counts as 90 however long stoppage time ran. Starts, and the minute each player came on or off, come from ESPN's match lineups, matched to ASA's players by name. If a match is missing there, an appearance of more than 45 minutes counts as a start.</li>
-        <li>With him on vs off: every shot's minute and xG from ASA is split by whether he was on the pitch at the time, then put per 90. The range comes from resampling the club's matches 600 times; the page only calls the club better or worse with him when that whole range is on one side of zero.</li>
+        <li>With him on vs off: every shot's minute and xG from ASA is split by whether he was on the pitch at the time, then put per 90. The range is the middle 95% of 1,000 resamples of the club's matches; the page only calls the club better or worse with him when that whole range is on one side of zero.</li>
         <li>The chart is 20,000 simulated seasons, drawing wins and clean sheets together (a 1-0 win pays both). Bars in the darker blue are the middle 80%.</li>
         <li>Net impact per $ is how much expected pay rises for each $1 added to a bonus amount (for an escalator, to every tier), so it moves with games and minutes.</li>
         <li>League regular season only: playoff, USL Cup and U.S. Open Cup matches are left out.</li>
@@ -699,12 +699,12 @@ function profile() {
   ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
   $('onNote').textContent = !O ? `Not enough time both on and off the pitch to compare ${r.team[2]} with and without him.`
     : 'Every shot is split by whether he was on the pitch at that minute, using real substitution times. ' + (O.lo > 0
-      ? `The numbers point to ${r.team[2]} being better with him on: the ${sd(O.gap)} gap stays above zero across 9 in 10 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
+      ? `The numbers point to ${r.team[2]} being better with him on: the ${sd(O.gap)} gap stays above zero across 19 in 20 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
       : O.hi < 0
-      ? `The numbers point to ${r.team[2]} being worse with him on: the ${sd(O.gap)} gap stays below zero across 9 in 10 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
-      : `The ${sd(O.gap)} gap is within normal variation: resampling ${r.team[2]}'s matches, it lands anywhere from ${sd(O.lo)} to ${sd(O.hi)} 9 times in 10, so this doesn't show he made the team better or worse.`);
+      ? `The numbers point to ${r.team[2]} being worse with him on: the ${sd(O.gap)} gap stays below zero across 19 in 20 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
+      : `The ${sd(O.gap)} gap is within normal variation: resampling ${r.team[2]}'s matches, it lands anywhere from ${sd(O.lo)} to ${sd(O.hi)} 19 times in 20, so this doesn't show he made the team better or worse.`);
   $('xw').innerHTML = [
-    ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Range for that gap in 9 of 10 resamples of the club\'s matches']] : []),
+    ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Range for that gap in 19 of 20 resamples of the club\'s matches']] : []),
     [`${p.xW.toFixed(1)} vs ${p.W}`, `xWins vs actual wins in the ${p.n} matches he played`],
     [`${p.xP.toFixed(1)} vs ${3 * p.W + p.D}`, `xPts vs actual points in those matches (${p.W}-${p.D}-${p.L})`]
   ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
