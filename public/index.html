@@ -698,10 +698,11 @@ function profile() {
     ['Time (full matches)', O.on.n.toFixed(1), O.off.n.toFixed(1)]
   ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
   const first = r.name.split(' ')[0];
+  const sm = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
   $('onNote').textContent = !O ? `Not enough time both on and off the pitch to compare ${r.team[2]} with and without ${first}.`
-    : O.lo > 0 ? `${first} made the team better.`
-    : O.hi < 0 ? `${first} made the team worse.`
-    : `There is no statistical evidence that ${first} made the team significantly better or worse.`;
+    : O.lo > 0 ? `${r.team[2]}'s xG difference was ${Math.abs(O.gap).toFixed(2)} per 90 better with ${first} on the pitch, likely somewhere between ${O.lo.toFixed(2)} and ${O.hi.toFixed(2)} better.`
+    : O.hi < 0 ? `${r.team[2]}'s xG difference was ${Math.abs(O.gap).toFixed(2)} per 90 worse with ${first} on the pitch, likely somewhere between ${(-O.hi).toFixed(2)} and ${(-O.lo).toFixed(2)} worse.`
+    : `There is no statistical evidence that ${r.team[2]}'s xG difference was better or worse with ${first} on the pitch. The gap is ${sm(O.gap)} per 90, likely somewhere between ${sm(O.lo)} and ${sm(O.hi)}.`;
   $('xw').innerHTML = [
     ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Likely range for that gap']] : []),
     [`${p.xW.toFixed(1)} vs ${p.W}`, `xWins vs actual wins in the ${p.n} matches he played`],
