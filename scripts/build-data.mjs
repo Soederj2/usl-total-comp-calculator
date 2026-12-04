@@ -187,6 +187,12 @@ async function season(lg, yr, list, tm, pn, log) {
       pairs.sort((a, b) => b[0] - a[0]);
       const ui = new Set(), uj = new Set(), hit = [];
       for (const [, i, j, dm] of pairs) { if (ui.has(i) || uj.has(j)) continue; ui.add(i); uj.add(j); hit[i] = {iv: ros[j].iv, st: ros[j].starter, dm}; }
+      // nicknames ("Quimi" vs "Arquímides"): pair a leftover ASA player with the only leftover ESPN player whose minutes agree
+      asaRows.forEach((r, i) => {
+        if (hit[i]) return;
+        const c = ros.map((e, j) => [j, Math.abs((e.iv[1] - e.iv[0]) - r.minutes_played)]).filter(([j, dm]) => !uj.has(j) && dm <= 2);
+        if (c.length === 1 && nameSim(pn[r.player_id] || '', ros[c[0][0]].name) >= 0.45) { uj.add(c[0][0]); hit[i] = {iv: ros[c[0][0]].iv, st: ros[c[0][0]].starter, dm: c[0][1]}; }
+      });
       asaRows.forEach((r, i) => {
         qa.appearances++;
         let x = hit[i];
