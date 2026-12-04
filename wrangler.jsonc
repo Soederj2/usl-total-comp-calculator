@@ -1,0 +1,9 @@
+// Cloudflare Workers config: serves the static site in ./public.
+// Workers Builds runs `npx wrangler deploy` on every push to main.
+{
+  "name": "usl-total-comp-calculator",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

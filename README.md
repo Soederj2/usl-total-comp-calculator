@@ -31,4 +31,4 @@ python3 -m http.server 8000 -d public
 Then open http://localhost:8000.
 
 ## Hosting
-Cloudflare Pages, connected to this repo: no build command, build output directory `public`.
+Cloudflare Workers (static assets), connected to this repo with Workers Builds. `wrangler.jsonc` points Cloudflare at the `public` folder; there is no build command, and the deploy command is the default `npx wrangler deploy`. Every push to `main` redeploys the site.
