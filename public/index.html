@@ -697,14 +697,13 @@ function profile() {
     ['xG difference', sd(O.on.xf - O.on.xa), sd(O.off.xf - O.off.xa)],
     ['Time (full matches)', O.on.n.toFixed(1), O.off.n.toFixed(1)]
   ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
-  $('onNote').textContent = !O ? `Not enough time both on and off the pitch to compare ${r.team[2]} with and without him.`
-    : 'Every shot is split by whether he was on the pitch at that minute, using real substitution times. ' + (O.lo > 0
-      ? `The numbers point to ${r.team[2]} being better with him on: the ${sd(O.gap)} gap stays above zero across 19 in 20 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
-      : O.hi < 0
-      ? `The numbers point to ${r.team[2]} being worse with him on: the ${sd(O.gap)} gap stays below zero across 19 in 20 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
-      : `The ${sd(O.gap)} gap is within normal variation: resampling ${r.team[2]}'s matches, it lands anywhere from ${sd(O.lo)} to ${sd(O.hi)} 19 times in 20, so this doesn't show he made the team better or worse.`);
+  const first = r.name.split(' ')[0];
+  $('onNote').textContent = !O ? `Not enough time both on and off the pitch to compare ${r.team[2]} with and without ${first}.`
+    : O.lo > 0 ? `${first} made the team better.`
+    : O.hi < 0 ? `${first} made the team worse.`
+    : `There is no statistical evidence that ${first} made the team significantly better or worse.`;
   $('xw').innerHTML = [
-    ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Range for that gap in 19 of 20 resamples of the club\'s matches']] : []),
+    ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Likely range for that gap']] : []),
     [`${p.xW.toFixed(1)} vs ${p.W}`, `xWins vs actual wins in the ${p.n} matches he played`],
     [`${p.xP.toFixed(1)} vs ${3 * p.W + p.D}`, `xPts vs actual points in those matches (${p.W}-${p.D}-${p.L})`]
   ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
