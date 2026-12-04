@@ -20,7 +20,8 @@ node scripts/build-data.mjs
 ```
 
 ## Files
-- `public/index.html`: the whole calculator, one static page.
+- `public/index.html`: the whole calculator, one static page, with a first-visit "How to use it" popup.
+- `public/faq.html`: how to use it, and answers to common player questions.
 - `public/usl-comp-data.json`: every player-season, compact format.
 - `scripts/build-data.mjs`: pulls from the ASA API and writes the data file (Node 18+).
 

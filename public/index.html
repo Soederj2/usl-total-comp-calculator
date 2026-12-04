@@ -132,6 +132,20 @@ thead th{font-size:13px;color:var(--mut);font-weight:600}
 .method li{margin-bottom:8px}
 .fine{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-size:14px;color:var(--mut);max-width:90ch}
 a{color:var(--bar)}
+.links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px}
+.links a,.links button{font:600 15px "Red Hat Text",sans-serif;color:#fff;background:none;border:0;border-bottom:1px solid #ff8fb6;border-radius:0;padding:2px 0;min-height:0;cursor:pointer;text-decoration:none}
+.links a:hover,.links button:hover{color:#ff8fb6}
+dialog.intro{width:min(560px,calc(100vw - 32px));max-height:calc(100svh - 32px);border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(7,15,38,.35)}
+dialog.intro::backdrop{background:rgba(7,15,38,.62)}
+.intro header{background:var(--band);color:#fff;padding:22px 24px 18px}
+.intro h2{font-size:clamp(24px,5vw,30px);margin:0;color:#fff;max-width:none}
+.intro header p{margin:6px 0 0;color:#c9d3ee;font-size:15px}
+.intro ol{margin:0;padding:18px 24px 4px 46px;display:grid;gap:10px}
+.intro li b{display:block}
+.intro li span{color:var(--mut);font-size:15px}
+.intro .small{margin:12px 24px 0;font-size:14px;color:var(--mut)}
+.intro .act{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px 22px}
+.intro .go{background:var(--acc);border-color:var(--acc);color:#fff;padding:10px 22px}
 @media(min-width:601px){#ladder .row{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) max-content}#rows .row{grid-template-columns:minmax(0,15em) minmax(0,1fr) max-content}}
 @media(max-width:899px){.top .wrap,.calc .wrap,.cols,.method,.hist2{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick .wide{grid-column:1/-1}.res{order:-1}.mbar{display:flex;justify-content:space-between;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--band);color:#fff;padding:10px max(5vw,16px);margin:0 calc(-1*max(5vw,16px)) 16px}.mbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbar b{color:#ff8fb6;white-space:nowrap}}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(0,1fr) max-content}.row .trk{grid-column:1/-1;grid-row:2}}
@@ -143,6 +157,7 @@ a{color:var(--bar)}
     <div>
       <h1>USL Total Compensation Estimation Calculator</h1>
       <p>Enter the terms of a proposed contract and see the estimated payout across a range of scenarios, based on a player's past performance. This is not financial advice: talk to an agent and/or the USLPA before signing a contract.</p>
+      <div class="links"><button type="button" id="howBtn">How to use it</button><a href="faq.html">FAQ</a></div>
     </div>
     <div class="figs">
       <div><b id="f1">–</b><span>xA per 90</span></div>
@@ -298,9 +313,25 @@ a{color:var(--bar)}
     </div>
   </div>
   <div class="wrap">
-    <p class="fine">An independent tool, not affiliated with the USL, the USLPA or American Soccer Analysis. Figures are estimates to prepare for a contract conversation, not financial or legal advice. Talk to your agent or the USLPA before you sign.</p>
+    <p class="fine">An independent tool, not affiliated with the USL, the USLPA or American Soccer Analysis. Figures are estimates to prepare for a contract conversation, not financial or legal advice. Talk to your agent or the USLPA before you sign. Questions? Read the <a href="faq.html">FAQ</a>.</p>
   </div>
 </section>
+
+<dialog class="intro" id="intro" aria-labelledby="introH">
+  <header>
+    <h2 id="introH">How to use it</h2>
+    <p>Five steps to see what an offer is really worth.</p>
+  </header>
+  <ol>
+    <li><b>Find yourself</b><span>Pick your league, season, club and name. Your real minutes and stats load in.</span></li>
+    <li><b>Enter your offer</b><span>Base salary and each bonus: win, clean sheet, goal, assist, appearance, start.</span></li>
+    <li><b>Choose how much you'll play</b><span>Last season's minutes, a two-season average, or every game for 90 minutes.</span></li>
+    <li><b>Read your number</b><span>Expected season pay, the likely range, and what each bonus is worth.</span></li>
+    <li><b>Know where to push</b><span>See which bonus earns you the most for each extra dollar the club adds.</span></li>
+  </ol>
+  <p class="small">Nothing you type is saved or sent anywhere. This is an estimate based on past performance, not financial advice: talk to your agent and/or the USLPA before you sign.</p>
+  <div class="act"><a href="faq.html">Read the FAQ</a><button type="button" class="go" id="introGo" autofocus>Start</button></div>
+</dialog>
 
 <script>
 {
@@ -783,6 +814,17 @@ $('posAvg').addEventListener('click', () => { const pa = cur && posAvg(cur); if 
 const ro = new ResizeObserver(draw);
 ro.observe($('hist'));
 const ro2 = new ResizeObserver(drawStrips);
+// first-visit popup; the "seen" flag is the only thing the page keeps, and only in this browser
+const intro = $('intro'), SEEN = 'usltc-intro-seen';
+const openIntro = () => { try { intro.showModal(); } catch (e) { intro.setAttribute('open', ''); } };
+const closeIntro = () => { intro.close ? intro.close() : intro.removeAttribute('open'); try { localStorage.setItem(SEEN, '1'); } catch (e) {} };
+$('howBtn').addEventListener('click', openIntro);
+$('introGo').addEventListener('click', closeIntro);
+intro.addEventListener('cancel', () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} });
+intro.addEventListener('click', e => { const r = intro.getBoundingClientRect(); if (e.target === intro && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeIntro(); });
+let seen = false;
+try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) {}
+if (!seen) openIntro();
 window.addEventListener('hashchange', () => { const r = REC.find(x => x.key === location.hash.slice(1)); if (r && r !== cur) choose(r); });
 
 // ---------- data ----------

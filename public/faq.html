@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FAQ: USL Total Compensation Estimation Calculator</title>
+<meta name="description" content="How to use the USL Total Compensation Estimation Calculator, and answers to common questions from USL Championship and League One players.">
+<meta property="og:title" content="FAQ: USL Total Compensation Estimation Calculator">
+<meta property="og:description" content="How to use the calculator, where the numbers come from, and what it can and can't tell you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#0b1f4b,#e9edf8);--mut:light-dark(#4b5778,#a7b1cc);--band:light-dark(#0b1f4b,#0e1b42);--line:light-dark(#d8ddea,#25325c);--bar:light-dark(#2a4aa0,#7d98ee);--acc:light-dark(#e0115f,#ff5592)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.n{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.08}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px))}
+.back{display:inline-block;color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid #ff8fb6;margin-bottom:22px}
+.back:hover{color:#ff8fb6}
+h1{font-size:clamp(32px,4.6vw,48px);margin:0 0 12px;max-width:20ch}
+.top p{margin:0;color:#c9d3ee;max-width:62ch}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 20px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:4px 16px;padding:16px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps .n{font-size:34px;color:var(--acc);grid-row:span 2}
+.steps b{font-size:18px}
+.steps span{color:var(--mut);max-width:68ch}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 48px}
+.qa div{padding:16px 0;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:0 0 6px}
+.qa p{margin:0;color:var(--mut)}
+.qa p+p{margin-top:8px}
+a{color:var(--bar)}
+.cta{display:inline-block;margin-top:28px;background:var(--acc);color:#fff;font-weight:600;padding:12px 22px;border-radius:999px;text-decoration:none}
+.fine{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);max-width:90ch}
+@media(max-width:760px){.qa{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <a class="back" href="index.html">← Back to the calculator</a>
+    <h1>How to use the USL Total Compensation Estimation Calculator</h1>
+    <p>Put in a proposed contract and see what it's likely to pay over a season, based on how you've actually played. Five steps, then answers to the questions players ask most.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Five steps</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><b>Find yourself</b><span>Pick your league, season, club and name. Your real minutes and stats from that season load in, along with your team's chance of winning or keeping a clean sheet when you're on the field.</span></li>
+      <li><span class="n">2</span><b>Enter your offer</b><span>Type in your base salary and each bonus: win, clean sheet, goal, assist, appearance and start. If a bonus only pays every few goals, or goes up after a target, set that under Advanced triggers. If your clean-sheet bonus needs a minimum number of minutes, enter it too.</span></li>
+      <li><span class="n">3</span><b>Choose how much you'll play</b><span>Use last season's minutes, a two-season average, or "every game, 90 minutes" to see your ceiling. You can also set games, starts and minutes yourself.</span></li>
+      <li><span class="n">4</span><b>Read your number</b><span>The big figure is your expected total pay for the season. Under it: the range you'd land in for 8 out of 10 seasons, what each bonus is likely to be worth, and what these terms would have paid on your real season.</span></li>
+      <li><span class="n">5</span><b>Know where to push</b><span>"Where to push" shows which bonus earns you the most for each extra dollar the club adds. Use it to compare offers, or to judge whether a trade such as a lower base for a bigger bonus is worth taking.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="qa">
+      <div><h3>Where do the numbers come from?</h3><p>Every USL Championship and League One regular-season match, from <a href="https://app.americansocceranalysis.com/">American Soccer Analysis</a>: your minutes in each match, your expected goals and assists, and your team's expected goals for and against. The data refreshes every week during the season.</p></div>
+      <div><h3>What are xG and xA?</h3><p>Expected goals (xG) is how many goals your shots were worth, based on how often shots like them go in. Expected assists (xA) is the same for the passes you made right before a shot. They're steadier than one season's goal count, which swings with luck.</p></div>
+      <div><h3>How are win and clean-sheet chances worked out?</h3><p>For every match, the team's expected goals for and against give the odds of a win and of conceding nothing. The calculator averages those odds over the matches you played, weighted by your minutes. Under 450 minutes it uses your club's season average.</p></div>
+      <div><h3>I'm not in the list. What do I do?</h3><p>The list has everyone who played in a Championship or League One regular-season match in the seasons shown. If you're new to the league, pick a player in a similar role, or open Rates used and press "Use position average". Then set your own games and minutes.</p></div>
+      <div><h3>Why doesn't it match what I was actually paid?</h3><p>The big number is what you'd expect on average, not what one season paid. The calculator also shows what the terms would have paid on your real season, which can land above or below. Playoff, USL Cup and U.S. Open Cup matches aren't counted.</p></div>
+      <div><h3>How are starts counted?</h3><p>The data doesn't record starts, so any appearance of more than 45 minutes counts as one. If you know your real number, type it into the Starts box.</p></div>
+      <div><h3>I've only played a few games. Is it still useful?</h3><p>Yes, but read it loosely. Under 900 minutes, per-90 numbers jump around. The position average under Rates used gives a steadier starting point.</p></div>
+      <div><h3>What base salary should I enter?</h3><p>Your offer's. The USL Championship minimum is $42,000 in 2026 under the new CBA. League One's minimum isn't published, so the $30,000 shown is only an example.</p></div>
+      <div><h3>Is anything I type saved?</h3><p>No. Nothing you enter is stored or sent anywhere. The page link remembers which player you picked, and your browser remembers that you've seen the intro. That's all.</p></div>
+      <div><h3>Can I share my results?</h3><p>Copy the page link to send someone straight to your player. Your contract terms aren't in the link, so take a screenshot if you want to share those.</p></div>
+      <div><h3>Can I trust it for my negotiation?</h3><p>It's an estimate based on past performance, built to help you prepare. It is not financial or legal advice. Talk to your agent and/or the USLPA before you sign anything.</p></div>
+      <div><h3>Who made this?</h3><p>It's an independent tool, not affiliated with the USL, the USLPA or American Soccer Analysis. The data is ASA's, used with credit.</p></div>
+    </div>
+    <a class="cta" href="index.html">Open the calculator</a>
+    <p class="fine">Figures are estimates to prepare for a contract conversation, not financial or legal advice.</p>
+  </div>
+</section>
+</body>
+</html>
