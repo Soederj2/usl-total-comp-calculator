@@ -265,7 +265,7 @@ dialog.intro::backdrop{background:rgba(7,15,38,.62)}
       </div>
       <div>
         <h3 id="tOnH">Club, per 90, with him on vs off</h3>
-        <div class="scroll"><table><thead><tr><th></th><th>On pitch</th><th>Off pitch</th></tr></thead><tbody id="tOn"></tbody></table></div>
+        <div class="scroll" id="onWrap"><table><thead><tr><th></th><th>On pitch</th><th>Off pitch</th></tr></thead><tbody id="tOn"></tbody></table></div>
         <p class="note" id="onNote"></p>
       </div>
     </div>
@@ -302,7 +302,8 @@ dialog.intro::backdrop{background:rgba(7,15,38,.62)}
         <li>Standard bonuses: games × chance of each event × bonus. Goals and assists scale with total minutes (starts × minutes per start, plus sub appearances × minutes per sub appearance); win and clean-sheet chances are per match, and clean sheets only count in the share of appearances that reach the minimum.</li>
         <li>Every-N and escalator bonuses don't pay in proportion to the count, so they're priced from the chance of each possible count: binomial for wins and clean sheets, Poisson for goals and assists, fixed for appearances and starts.</li>
         <li>Win and clean-sheet chances come from Poisson odds on each match's team xG and xG against, averaged over the player's matches and weighted by his minutes. Under 450 minutes the club's season average is used instead.</li>
-        <li>Minutes are regulation-equivalent: a full match counts as 90 however long stoppage time ran. ASA doesn't publish starts, so an appearance of more than 45 minutes counts as one.</li>
+        <li>Minutes are regulation-equivalent: a full match counts as 90 however long stoppage time ran. Starts, and the minute each player came on or off, come from ESPN's match lineups, matched to ASA's players by name. If a match is missing there, an appearance of more than 45 minutes counts as a start.</li>
+        <li>With him on vs off: every shot's minute and xG from ASA is split by whether he was on the pitch at the time, then put per 90. The range comes from resampling the club's matches 600 times; the page only calls the club better or worse with him when that whole range is on one side of zero.</li>
         <li>The chart is 20,000 simulated seasons, drawing wins and clean sheets together (a 1-0 win pays both). Bars in the darker blue are the middle 80%.</li>
         <li>Net impact per $ is how much expected pay rises for each $1 added to a bonus amount (for an escalator, to every tier), so it moves with games and minutes.</li>
         <li>League regular season only: playoff, USL Cup and U.S. Open Cup matches are left out.</li>
@@ -311,7 +312,8 @@ dialog.intro::backdrop{background:rgba(7,15,38,.62)}
     <div>
       <h3>Sources</h3>
       <ul>
-        <li><a href="https://app.americansocceranalysis.com/">American Soccer Analysis</a>: player minutes, xG, xA, goals and assists by match, and team xG for every USL Championship and League One match, 2025 and 2026 regular seasons. Thanks to ASA for keeping this data free and public.</li>
+        <li><a href="https://app.americansocceranalysis.com/">American Soccer Analysis</a>: player minutes, xG, xA, goals and assists by match, every shot's minute and xG, and team xG for every USL Championship and League One match, 2025 and 2026 regular seasons. Thanks to ASA for keeping this data free and public.</li>
+        <li><a href="https://www.espn.com/soccer/">ESPN</a>: starting lineups, substitution and red-card minutes for every match.</li>
         <li>USL Championship minimum salary: <a href="https://global.espn.com/football/story/_/id/49826170/uslpa-ratifies-new-cba-2030-season">ESPN</a> and <a href="https://www.heraldstandard.com/sports/local-sports/2026/sep/08/usl-players-association-agree-on-5-year-cba-2/">AP</a> on the CBA ratified in September 2026.</li>
         <li>USL League One: its <a href="https://www.uslleagueone.com/news_article/show/1246136">first CBA</a> sets minimum pay and runs through December 2027; the figure isn't published.</li>
       </ul>
@@ -424,19 +426,21 @@ function teamGames(S, t) {
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
 function prof(r) {
   if (r.P) return r.P;
-  const G = teamGames(r.S, r.t).map((g, k) => ({...g, m: r.m[k]}));
+  const G = teamGames(r.S, r.t).map((g, k) => ({...g, m: r.m[k], st: r.m[k] > 0 && (r.st ? r.st[k] === 1 : r.m[k] > 45)}));
   const apps = G.filter(g => g.m > 0), M = r.min, on = M / 90, off = sum(G, g => 90 - g.m) / 90, own = M >= 450;
   const wt = own ? (g => g.m) : (() => 1), W = sum(G, wt) || 1;
   const on90 = f => on ? sum(G, g => f(g) * g.m / 90) / on : 0, off90 = f => off ? sum(G, g => f(g) * (90 - g.m) / 90) / off : 0;
   const side = f => ({xf: f(g => g.xf), xa: f(g => g.xa), xp: f(g => g.xp), pw: f(g => g.pw)});
   const Wn = apps.filter(g => g.gf > g.ga).length, Dn = apps.filter(g => g.gf === g.ga).length;
   return r.P = {
-    G, apps, n: apps.length, nG: G.length, starts: apps.filter(g => g.m > 45).length, M, own,
+    G, apps, n: apps.length, nG: G.length, starts: apps.filter(g => g.st).length, M, own,
     pW: sum(G, g => g.pw * wt(g)) / W, pCS: sum(G, g => g.pcs * wt(g)) / W, pWCS: sum(G, g => g.pwcs * wt(g)) / W,
     xg90: M ? r.xg / M * 90 : 0, xa90: M ? r.xa / M * 90 : 0,
     on: {...side(on90), n: on}, off: {...side(off90), n: off},
     W: Wn, D: Dn, L: apps.length - Wn - Dn, cs: apps.filter(g => g.ga === 0).length,
-    xW: sum(apps, g => g.pw), xP: sum(apps, g => g.xp), xWon: sum(G, g => g.pw * g.m / 90), xPon: sum(G, g => g.xp * g.m / 90)
+    xW: sum(apps, g => g.pw), xP: sum(apps, g => g.xp),
+    oo: r.oo ? {on: {xf: r.oo[2] / r.oo[0], xa: r.oo[3] / r.oo[0], n: r.oo[0]}, off: {xf: r.oo[4] / r.oo[1], xa: r.oo[5] / r.oo[1], n: r.oo[1]},
+      gap: (r.oo[2] - r.oo[3]) / r.oo[0] - (r.oo[4] - r.oo[5]) / r.oo[1], lo: r.oo[6], hi: r.oo[7]} : null
   };
 }
 const pool = r => REC.filter(x => x.lg === r.lg && x.yr === r.yr && x.pos === r.pos && x.min >= 900);
@@ -457,7 +461,7 @@ const topOf = (S, t) => REC.filter(x => x.S === S && x.t === t).sort((a, b) => b
 function usage(list) {
   const cut = parseFloat($('csMin').value) || 0;
   let n = 0, k = 0, ns = 0, ms = 0, nb = 0, mb = 0;
-  for (const x of list) for (const m of x.m) if (m > 0) { n++; if (m >= cut) k++; if (m > 45) { ns++; ms += m; } else { nb++; mb += m; } }
+  for (const x of list) x.m.forEach((m, j) => { if (m > 0) { n++; if (m >= cut) k++; if (x.st ? x.st[j] === 1 : m > 45) { ns++; ms += m; } else { nb++; mb += m; } } });
   const per = v => Math.round(v / list.length);
   return {games: per(n), starts: per(ns), mStart: ns ? Math.round(ms / ns) : 90, mSub: nb ? Math.round(mb / nb) : DEF.mSub, csShare: n ? Math.round(k / n * 1000) / 10 : 0};
 }
@@ -594,7 +598,7 @@ function past(v) {
     const paid = P('bWin', p.W) + P('bCS', csq) + P('bGoal', r.g) + P('bAst', r.a) + P('bApp', p.n) + P('bStart', p.starts);
     const exp = bonusOf(derive({...v, games: u.games, starts: u.starts, mStart: u.mStart, mSub: u.mSub, csShare: u.csShare / 100}));
     const avg = l => l.length ? Math.round(sum(l, g => g.m) / l.length) : 0;
-    return {r, p, csq, reach, paid, exp, sAvg: avg(p.apps.filter(g => g.m > 45)), bAvg: avg(p.apps.filter(g => g.m <= 45))};
+    return {r, p, csq, reach, paid, exp, sAvg: avg(p.apps.filter(g => g.st)), bAvg: avg(p.apps.filter(g => !g.st))};
   });
   const nG = Math.max(prof(cur).nG, 30);
   const full = bonusOf(derive({...v, games: nG, starts: nG, mStart: 90, csShare: 1}));
@@ -685,22 +689,22 @@ function profile() {
     : r.pos === 'GK' ? 'Goalkeepers are priced on wins and clean sheets. ' : `Under 900 minutes, so not ranked against other ${pos[1]}. `) + fin;
   $('tOnH').textContent = `${r.team[2]}, per 90, with him on vs off`;
   const sd = x => (x >= 0 ? '+' : '') + x.toFixed(2);
-  $('tOn').innerHTML = [
-    ['Team xG', p.on.xf.toFixed(2), p.off.xf.toFixed(2)],
-    ['Team xG against', p.on.xa.toFixed(2), p.off.xa.toFixed(2)],
-    ['xG difference', sd(p.on.xf - p.on.xa), sd(p.off.xf - p.off.xa)],
-    ['xPts', p.on.xp.toFixed(2), p.off.xp.toFixed(2)],
-    ['Win chance', pct(p.on.pw), pct(p.off.pw)],
-    ['Sample (90s)', p.on.n.toFixed(1), p.off.n.toFixed(1)]
+  const O = p.oo;
+  $('onWrap').hidden = !O;
+  if (O) $('tOn').innerHTML = [
+    ['Team xG', O.on.xf.toFixed(2), O.off.xf.toFixed(2)],
+    ['Team xG against', O.on.xa.toFixed(2), O.off.xa.toFixed(2)],
+    ['xG difference', sd(O.on.xf - O.on.xa), sd(O.off.xf - O.off.xa)],
+    ['Time (full matches)', O.on.n.toFixed(1), O.off.n.toFixed(1)]
   ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
-  const gap = (p.on.xf - p.on.xa) - (p.off.xf - p.off.xa);
-  $('onNote').textContent = 'On-pitch team numbers are pro-rated by his minutes in each match. ' + (p.off.n < 3 ? 'He was rarely off the pitch, so the off figures rest on a small sample.'
-    : p.on.n < 5 ? 'His on-pitch sample is small, so read the gap loosely.'
-    : Math.abs(gap) < 0.15 ? 'The gap is small enough to call even.'
-    : `The club's xG difference was ${Math.abs(gap).toFixed(2)} per 90 ${gap > 0 ? 'better' : 'worse'} with him on.`);
+  $('onNote').textContent = !O ? `Not enough time both on and off the pitch to compare ${r.team[2]} with and without him.`
+    : 'Every shot is split by whether he was on the pitch at that minute, using real substitution times. ' + (O.lo > 0
+      ? `The numbers point to ${r.team[2]} being better with him on: the ${sd(O.gap)} gap stays above zero across 9 in 10 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
+      : O.hi < 0
+      ? `The numbers point to ${r.team[2]} being worse with him on: the ${sd(O.gap)} gap stays below zero across 9 in 10 resamples of their matches (${sd(O.lo)} to ${sd(O.hi)}).`
+      : `The ${sd(O.gap)} gap is within normal variation: resampling ${r.team[2]}'s matches, it lands anywhere from ${sd(O.lo)} to ${sd(O.hi)} 9 times in 10, so this doesn't show he made the team better or worse.`);
   $('xw').innerHTML = [
-    [p.xWon.toFixed(1), `xWins in his on-pitch time (${p.on.n.toFixed(1)} × 90)`],
-    [p.xPon.toFixed(1), 'xPts in his on-pitch time'],
+    ...(O ? [[sd(O.gap), 'Club xG difference per 90, with him on minus off'], [`${sd(O.lo)} to ${sd(O.hi)}`, 'Range for that gap in 9 of 10 resamples of the club\'s matches']] : []),
     [`${p.xW.toFixed(1)} vs ${p.W}`, `xWins vs actual wins in the ${p.n} matches he played`],
     [`${p.xP.toFixed(1)} vs ${3 * p.W + p.D}`, `xPts vs actual points in those matches (${p.W}-${p.D}-${p.L})`]
   ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
@@ -712,7 +716,7 @@ function profile() {
   for (let i = 0; i < SEAS.length; i++) ro2.observe($('s' + i));
   const notes = [];
   if (a) { const pa2 = prof(a), pb = prof(b); notes.push(`xA per 90 went from ${pa2.xa90.toFixed(3)} in ${a.yr} to ${pb.xa90.toFixed(3)} in ${b.yr}, and xG per 90 from ${pa2.xg90.toFixed(3)} to ${pb.xg90.toFixed(3)}. The calculator uses ${r.yr}.`); }
-  notes.push('League matches only; playoff, USL Cup and U.S. Open Cup games aren\'t included. Starts count appearances over 45 minutes.');
+  notes.push('League matches only; playoff, USL Cup and U.S. Open Cup games aren\'t included. Starts come from ESPN\'s match lineups.');
   $('hNotes').innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join('');
   $('logSum').textContent = `${r.team[2]} ${r.yr} regular-season game log`;
   $('log').tBodies[0].innerHTML = p.G.map(g => `<tr><td>${g.d}</td><td>${g.ha === 'H' ? 'v' : '@'} ${esc(g.opp)}</td><td>${g.gf}-${g.ga}</td><td>${g.xf.toFixed(2)}</td><td>${g.xa.toFixed(2)}</td><td>${pct(g.pw)}</td><td>${g.m || '–'}</td></tr>`).join('');
@@ -886,7 +890,8 @@ function boot(d) {
     S.gl = S.teams.map((_, t) => S.games.map((g, i) => g[1] === t || g[2] === t ? i : -1).filter(i => i >= 0));
     for (const p of S.players) {
       const m = [...p[3]].map(c => AL.indexOf(c));
-      REC.push({lg, yr, S, name: p[0], t: p[1], team: S.teams[p[1]], pos: p[2], m, min: m.reduce((a, b) => a + b, 0), xg: p[4], xa: p[5], g: p[6], a: p[7], sh: p[8], kp: p[9]});
+      const hex = typeof p[10] === 'string' ? p[10] : '', st = hex ? m.map((_, k) => (parseInt(hex[k >> 2] || '0', 16) >> (k & 3)) & 1) : null;
+      REC.push({lg, yr, S, name: p[0], t: p[1], team: S.teams[p[1]], pos: p[2], m, min: m.reduce((a, b) => a + b, 0), xg: p[4], xa: p[5], g: p[6], a: p[7], sh: p[8], kp: p[9], st, oo: Array.isArray(p[11]) ? p[11] : null});
     }
   }
   REC.forEach((r, i) => { r.i = i; r.key = [r.lg, r.yr, r.team[0], slug(r.name)].join('-').toLowerCase(); });

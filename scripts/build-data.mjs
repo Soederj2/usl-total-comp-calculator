@@ -236,8 +236,9 @@ async function season(lg, yr, list, tm, pn, log) {
       return [on, 90 - on, fOn, aOn, fOff, aOff];
     });
     const tot = per.reduce((s, x) => s.map((v, i) => v + x[i]), [0, 0, 0, 0, 0, 0]);
+    // shown only with at least three full matches' worth of minutes both on and off
     const [lo, hi] = gapRange(per, `${lg}${yr}${p.id}${p.t}`);
-    const oo = tot[0] >= 1 && tot[1] >= 1 ? [r2(tot[0] / 90), r2(tot[1] / 90), r2(tot[2]), r2(tot[3]), r2(tot[4]), r2(tot[5]), r2(lo), r2(hi)] : 0;
+    const oo = tot[0] >= 270 && tot[1] >= 270 ? [r2(tot[0] / 90), r2(tot[1] / 90), r2(tot[2]), r2(tot[3]), r2(tot[4]), r2(tot[5]), r2(lo), r2(hi)] : 0;
     let hex = '';
     for (let k = 0; k < st.length; k += 4) hex += (st[k] | st[k + 1] << 1 | st[k + 2] << 2 | st[k + 3] << 3).toString(16);
     const ps = Object.entries(pos).sort((x, y) => y[1] - x[1])[0]?.[0] || '';
