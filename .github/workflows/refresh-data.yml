@@ -1,0 +1,30 @@
+name: Refresh USL data
+
+# Pulls the latest USL Championship and League One numbers from American Soccer Analysis
+# every Tuesday morning (after weekend matches) and commits them if anything changed.
+# Cloudflare redeploys the site automatically on each commit.
+# Run it by hand any time: Actions tab -> Refresh USL data -> Run workflow.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 14 * * 2'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-data.mjs
+      - name: Commit if the data changed
+        run: |
+          if git diff --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Refresh USL data from American Soccer Analysis"
+          git push

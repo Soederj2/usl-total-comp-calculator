@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Enter proposed contract terms for any USL Championship or League One player and see the estimated payout across scenarios, based on past performance.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="USL Total Compensation Estimation Calculator">
+<meta property="og:description" content="Enter proposed contract terms for any USL Championship or League One player and see the estimated payout across scenarios, based on past performance.">
+<meta name="twitter:card" content="summary">
+<title>USL Total Compensation Estimation Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool any USL player can bring to a contract conversation
+   IDEA a pay slip priced line by line: base, then each bonus with its odds, rate and value
+   PICTURE histogram of 20,000 simulated seasons of total comp, expected value marked
+   COLOUR white ground, oxford blue band and ink, magenta for the result; night #070f26
+   TYPE Red Hat Display 700 + Red Hat Text
+   LAYOUT laptop: blue band with title, figures and player picker; inputs left, result + chart right. phone: title, picker, sticky result bar, result, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#0b1f4b,#e9edf8);--mut:light-dark(#4b5778,#a7b1cc);--band:light-dark(#0b1f4b,#0e1b42);--panel:light-dark(#f2f4fa,#0d1734);--line:light-dark(#d8ddea,#25325c);--bar:light-dark(#2a4aa0,#7d98ee);--soft:light-dark(#c9d2ec,#2c3b6b);--acc:light-dark(#e0115f,#ff5592);--field:light-dark(#fff,#0a1330);--mid:light-dark(#9aaad8,#46599a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.figs b{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(24px,3.5vw,48px))}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 40px;align-items:end}
+h1{font-size:clamp(32px,4.6vw,50px);margin:0 0 12px}
+.top p{margin:0;color:#c9d3ee;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #3a4f86}
+.figs div{padding:10px 10px 0 0}
+.figs b{display:block;font-size:clamp(24px,2.6vw,30px);color:#fff}
+.figs span{display:block;font-size:13px;line-height:1.3;color:#c9d3ee;margin-top:4px}
+.pick{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1.5fr) minmax(0,2fr);gap:10px 12px;align-items:end;border-top:1px solid #3a4f86;padding-top:18px}
+.pick label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#c9d3ee}
+.pick input,.pick select{font:inherit;font-size:16px;font-weight:500;color:#0b1f4b;background:#fff;border:1px solid #3a4f86;border-radius:6px;padding:9px 10px;width:100%;min-height:44px}
+.top .status{grid-column:1/-1;font-size:14px;margin-top:-10px}
+.top .status b{color:#fff;font-weight:600}
+.top .warn{color:#ff8fb6}
+.calc .wrap{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+form label{display:grid;gap:6px;margin-bottom:16px;font-weight:600;font-size:15px}
+form small,.hint{font-weight:400;color:var(--mut);font-size:13px}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%}
+select{font-weight:500;min-height:44px}
+input:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.money span{padding-left:10px;color:var(--mut)}
+.money input{border:0;background:transparent}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.slide{display:flex;align-items:center;gap:12px}
+.slide output{font:700 18px "Red Hat Display",sans-serif;min-width:2.4em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:600 14px "Red Hat Text",sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--bar)}
+button:active{transform:translateY(1px)}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+details.rates{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.tag{color:var(--acc);font-weight:600;font-size:13px}
+.adv{margin-bottom:16px}
+.trig{padding-top:12px;border-bottom:1px solid var(--line)}
+.trig:last-child{border-bottom:0}
+.trig .hint{margin:-8px 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.res{display:grid;gap:14px}
+.lab{font-weight:600;color:var(--mut)}
+.big{font-size:clamp(52px,7vw,84px);color:var(--acc);white-space:nowrap}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft)}
+.split i{display:block;height:100%}
+#spB{background:var(--bar)}
+#spX{background:var(--acc)}
+.splitlab{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:var(--mut)}
+.splitlab b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.range{margin:0;max-width:62ch}
+.fig{position:relative;min-height:240px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font:13px "Red Hat Text",sans-serif;fill:var(--mut)}
+svg .evl{fill:var(--acc);font-weight:600}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) max-content;gap:6px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row b{display:block}
+.row small{color:var(--mut);font-size:13px;display:block}
+.trk{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.trk i{display:block;height:100%;background:var(--bar)}
+.row .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.best .trk i{background:var(--acc)}
+#lev .row.best .v{color:var(--acc)}
+.push{border-top:2px solid var(--ink);padding-top:16px;display:grid;gap:10px}
+.push h3{margin:0}
+.push p{margin:0;max-width:62ch}
+.inc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.inc .money{width:7.5em}
+.inc input{font:inherit;font-size:16px;color:var(--ink);padding:8px 10px;width:100%}
+.hist2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px 40px;margin-top:18px;align-items:start}
+.strips{display:grid;gap:20px}
+.shead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;color:var(--mut);font-size:14px}
+.shead b{font:700 22px "Red Hat Display",sans-serif;color:var(--ink)}
+.strip{position:relative;height:130px}
+.strip>svg{position:absolute;inset:0;width:100%;height:100%}
+.strip svg text{stroke:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.notes{margin:0;padding-left:18px;color:var(--mut);font-size:15px}
+.notes li{margin-bottom:8px}
+.actual{margin:0;color:var(--mut)}
+.actual strong{color:var(--ink)}
+.mbar{display:none}
+h2{font-size:clamp(26px,3vw,36px);margin:0 0 8px;max-width:30ch}
+.lede{margin:0 0 24px;color:var(--mut);max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+h3{font-size:17px;margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:13px;color:var(--mut);font-weight:600}
+#seasons td{white-space:normal}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.xw{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:0 28px;margin-top:28px;border-top:2px solid var(--ink)}
+.xw div{padding:14px 0;border-bottom:1px solid var(--line)}
+.xw b{font:700 30px "Red Hat Display",sans-serif}
+.xw span{display:block;color:var(--mut);font-size:14px}
+.method{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.method ul{margin:0;padding-left:18px}
+.method li{margin-bottom:8px}
+.fine{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-size:14px;color:var(--mut);max-width:90ch}
+a{color:var(--bar)}
+@media(min-width:601px){#ladder .row{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) max-content}#rows .row{grid-template-columns:minmax(0,15em) minmax(0,1fr) max-content}}
+@media(max-width:899px){.top .wrap,.calc .wrap,.cols,.method,.hist2{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick .wide{grid-column:1/-1}.res{order:-1}.mbar{display:flex;justify-content:space-between;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--band);color:#fff;padding:10px max(5vw,16px);margin:0 calc(-1*max(5vw,16px)) 16px}.mbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbar b{color:#ff8fb6;white-space:nowrap}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(0,1fr) max-content}.row .trk{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>USL Total Compensation Estimation Calculator</h1>
+      <p>Enter the terms of a proposed contract and see the estimated payout across a range of scenarios, based on a player's past performance. This is not financial advice: talk to an agent and/or the USLPA before signing a contract.</p>
+    </div>
+    <div class="figs">
+      <div><b id="f1">–</b><span>xA per 90</span></div>
+      <div><b id="f2">–</b><span>xG per 90</span></div>
+      <div><b id="f3">–</b><span>team win chance per match played</span></div>
+      <div><b id="f4">–</b><span>team clean-sheet chance per match</span></div>
+    </div>
+    <div class="pick">
+      <label for="pLg">League<select id="pLg"><option value="uslc">Championship</option><option value="usl1">League One</option></select></label>
+      <label for="pYr">Season<select id="pYr"></select></label>
+      <label class="wide" for="pCl">Club<select id="pCl"></select></label>
+      <label class="wide" for="pPl">Player<select id="pPl"></select></label>
+    </div>
+    <p class="status" id="status">Loading every USL Championship and League One player…</p>
+  </div>
+</header>
+
+<section class="band calc">
+  <div class="mbar" aria-hidden="true"><span id="mname">Expected total comp</span><b id="ev2"></b></div>
+  <div class="wrap">
+    <form class="panel" id="f" autocomplete="off">
+      <div class="presets" id="presets"></div>
+      <label for="base">Base salary<span class="money"><span>$</span><input id="base" type="number" min="0" step="1000" value="42000"></span></label>
+      <p class="hint" id="baseNote" style="margin:-6px 0 16px"></p>
+      <div class="two">
+        <label for="games">Games played<input id="games" type="number" min="0" max="40" step="1" value="30" inputmode="numeric"></label>
+        <label for="starts">Starts<input id="starts" type="number" min="0" max="40" step="1" value="30" inputmode="numeric"></label>
+      </div>
+      <p class="hint" id="gamesNote" style="margin:-6px 0 16px">Starts are capped at games played.</p>
+      <label for="mStart">Average minutes per start<span class="slide"><input id="mStart" type="range" min="0" max="90" step="1" value="90"><output id="mStartOut" for="mStart">90</output></span></label>
+      <label for="mSub">Average minutes per sub appearance<span class="slide"><input id="mSub" type="range" min="0" max="90" step="1" value="25"><output id="mSubOut" for="mSub">25</output></span></label>
+      <p class="hint" id="minsNote" style="margin:-6px 0 16px"></p>
+      <div class="two">
+        <label for="bWin"><span>Win bonus <small class="tag" id="tag_bWin"></small></span><span class="money"><span>$</span><input id="bWin" type="number" min="0" step="250" value="500"></span></label>
+        <label for="bCS"><span>Clean sheet bonus <small class="tag" id="tag_bCS"></small></span><span class="money"><span>$</span><input id="bCS" type="number" min="0" step="250" value="250"></span></label>
+        <label for="bGoal"><span>Goal bonus <small class="tag" id="tag_bGoal"></small></span><span class="money"><span>$</span><input id="bGoal" type="number" min="0" step="250" value="500"></span></label>
+        <label for="bAst"><span>Assist bonus <small class="tag" id="tag_bAst"></small></span><span class="money"><span>$</span><input id="bAst" type="number" min="0" step="250" value="250"></span></label>
+        <label for="bApp"><span>Appearance bonus <small class="tag" id="tag_bApp"></small></span><span class="money"><span>$</span><input id="bApp" type="number" min="0" step="100" value="0"></span></label>
+        <label for="bStart"><span>Start bonus <small class="tag" id="tag_bStart"></small></span><span class="money"><span>$</span><input id="bStart" type="number" min="0" step="100" value="0"></span></label>
+      </div>
+      <p class="hint" style="margin:-6px 0 16px">Bonus amounts start as examples. Enter the terms in your offer.</p>
+      <details class="rates adv" id="adv">
+        <summary>Advanced triggers</summary>
+        <p class="hint" style="margin:6px 0 0">Standard pays a flat amount per event. Switch any bonus to pay every N events, or to an escalator that pays more per event in each new tier. The amount above becomes the payment per trigger, or the first-tier rate.</p>
+        <div id="trig"></div>
+      </details>
+      <div class="two">
+        <label for="csMin">Clean sheet minimum (min)<input id="csMin" type="number" min="0" max="90" step="5" value="60"></label>
+        <label for="csShare">Apps that reach it (%)<input id="csShare" type="number" min="0" max="100" step="5" value="100"></label>
+      </div>
+      <p class="hint">Set the minimum to 0 if any appearance counts. The share follows the start and sub minutes above; the usage presets fill it in from real match minutes. Win bonus counts every appearance; a clean sheet means the team concedes nothing in the match.</p>
+      <details class="rates">
+        <summary>Rates used (editable)</summary>
+        <p class="hint" id="rateNote" style="margin:6px 0 0"></p>
+        <div class="two" style="margin-top:12px">
+          <label for="xg90">xG per 90<input id="xg90" type="number" min="0" step="0.005" value="0.1"></label>
+          <label for="xa90">xA per 90<input id="xa90" type="number" min="0" step="0.005" value="0.1"></label>
+          <label for="pW">Win chance %<input id="pW" type="number" min="0" max="100" step="0.5" value="40"></label>
+          <label for="pCS">Clean sheet chance %<input id="pCS" type="number" min="0" max="100" step="0.5" value="25"></label>
+        </div>
+        <div class="btns"><button type="button" id="resetRates">Reset rates to player</button><button type="button" id="posAvg">Use position average</button></div>
+      </details>
+    </form>
+
+    <div class="res" aria-live="polite">
+      <div>
+        <div class="lab">Expected total comp per season</div>
+        <div class="big" id="ev">$0</div>
+      </div>
+      <div class="split" aria-hidden="true"><i id="spB"></i><i id="spX"></i></div>
+      <div class="splitlab"><span><i class="sw" style="background:var(--bar)"></i>Base salary <b id="baseV"></b></span><span><i class="sw" style="background:var(--acc)"></i>Expected bonuses <b id="bonV"></b></span></div>
+      <p class="range" id="range"></p>
+      <div class="fig" id="hist" role="img" aria-label="Distribution of simulated season total comp"><svg></svg></div>
+      <h3 style="margin:6px 0 0">Expected bonuses by line</h3>
+      <div id="rows"></div>
+      <div class="push">
+        <h3>Where to push: net impact per $ increase</h3>
+        <p id="pushFind"></p>
+        <label class="inc" for="inc">Raise any line by<span class="money"><span>$</span><input id="inc" type="number" min="0" step="50" value="100"></span>and expected pay per season rises by</label>
+        <div id="lev"></div>
+      </div>
+      <p class="actual" id="actual"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="profSec" hidden>
+  <div class="wrap">
+    <h2 id="pH"></h2>
+    <p class="lede" id="pLede"></p>
+    <div class="cols">
+      <div>
+        <h3 id="tPlH">Per 90</h3>
+        <div class="scroll"><table><thead><tr><th></th><th>Per 90</th><th>Season</th></tr></thead><tbody id="tPl"></tbody></table></div>
+        <p class="note" id="pNote"></p>
+      </div>
+      <div>
+        <h3 id="tOnH">Club, per 90, with him on vs off</h3>
+        <div class="scroll"><table><thead><tr><th></th><th>On pitch</th><th>Off pitch</th></tr></thead><tbody id="tOn"></tbody></table></div>
+        <p class="note" id="onNote"></p>
+      </div>
+    </div>
+    <div class="xw" id="xw"></div>
+  </div>
+</section>
+
+<section class="band" id="histSec" style="padding-top:0" hidden>
+  <div class="wrap">
+    <h2 id="mH"></h2>
+    <p class="lede">League regular season. Each bar is a match and its height is the minutes played; hover a bar for the result. The dashed line is the clean-sheet minimum set above.</p>
+    <div class="legend" id="legend"></div>
+    <div class="hist2">
+      <div class="strips">
+        <div class="strips" id="strips"></div>
+        <div class="scroll"><table id="seasons"><thead></thead><tbody></tbody></table></div>
+      </div>
+      <div>
+        <h3>Under the bonus terms above</h3>
+        <div id="ladder"></div>
+        <p class="note">Bonuses only, before base salary. Actual pays on the results of the matches played. Expected uses the selected season's rates with each season's real match minutes.</p>
+        <ul class="notes" id="hNotes" style="margin-top:18px"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap method">
+    <div>
+      <h3>How it's worked out</h3>
+      <ul>
+        <li>Total comp = base salary + expected bonuses. Base salary is guaranteed; bonuses depend on how the season goes.</li>
+        <li>Standard bonuses: games × chance of each event × bonus. Goals and assists scale with total minutes (starts × minutes per start, plus sub appearances × minutes per sub appearance); win and clean-sheet chances are per match, and clean sheets only count in the share of appearances that reach the minimum.</li>
+        <li>Every-N and escalator bonuses don't pay in proportion to the count, so they're priced from the chance of each possible count: binomial for wins and clean sheets, Poisson for goals and assists, fixed for appearances and starts.</li>
+        <li>Win and clean-sheet chances come from Poisson odds on each match's team xG and xG against, averaged over the player's matches and weighted by his minutes. Under 450 minutes the club's season average is used instead.</li>
+        <li>Minutes are regulation-equivalent: a full match counts as 90 however long stoppage time ran. ASA doesn't publish starts, so an appearance of more than 45 minutes counts as one.</li>
+        <li>The chart is 20,000 simulated seasons, drawing wins and clean sheets together (a 1-0 win pays both). Bars in the darker blue are the middle 80%.</li>
+        <li>Net impact per $ is how much expected pay rises for each $1 added to a bonus amount (for an escalator, to every tier), so it moves with games and minutes.</li>
+        <li>League regular season only: playoff, USL Cup and U.S. Open Cup matches are left out.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Sources</h3>
+      <ul>
+        <li><a href="https://app.americansocceranalysis.com/">American Soccer Analysis</a>: player minutes, xG, xA, goals and assists by match, and team xG for every USL Championship and League One match, 2025 and 2026 regular seasons. Thanks to ASA for keeping this data free and public.</li>
+        <li>USL Championship minimum salary: <a href="https://global.espn.com/football/story/_/id/49826170/uslpa-ratifies-new-cba-2030-season">ESPN</a> and <a href="https://www.heraldstandard.com/sports/local-sports/2026/sep/08/usl-players-association-agree-on-5-year-cba-2/">AP</a> on the CBA ratified in September 2026.</li>
+        <li>USL League One: its <a href="https://www.uslleagueone.com/news_article/show/1246136">first CBA</a> sets minimum pay and runs through December 2027; the figure isn't published.</li>
+      </ul>
+      <details>
+        <summary id="logSum">Regular-season game log</summary>
+        <div class="scroll"><table id="log"><thead><tr><th>Date</th><th>Opp</th><th>Score</th><th>xG</th><th>xGA</th><th>Win chance</th><th>Min</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="fine">An independent tool, not affiliated with the USL, the USLPA or American Soccer Analysis. Figures are estimates to prepare for a contract conversation, not financial or legal advice. Talk to your agent or the USLPA before you sign.</p>
+  </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LG = {
+  uslc: {name: 'USL Championship', short: 'Championship', base: 42000, note: 'The USL Championship minimum is $42,000 in 2026 under the new CBA, housing included. It rises every year, but the 2027 figure hasn\'t been published.'},
+  usl1: {name: 'USL League One', short: 'League One', base: 30000, note: 'League One\'s minimum isn\'t published (its first CBA runs through December 2027), so $30,000 is only an example. Enter your real figure.'}
+};
+const POSN = {GK: ['Goalkeeper', 'goalkeepers'], CB: ['Centre back', 'centre backs'], FB: ['Fullback', 'fullbacks'], DM: ['Defensive mid', 'defensive midfielders'], CM: ['Central mid', 'central midfielders'], AM: ['Attacking mid', 'attacking midfielders'], W: ['Winger', 'wingers'], ST: ['Striker', 'strikers']};
+const B = [
+  {id: 'bWin', name: 'Win bonus', row: 'Wins', unit: 'wins', one: 'win'},
+  {id: 'bCS', name: 'Clean sheet bonus', row: 'Clean sheets', unit: 'clean sheets', one: 'clean sheet'},
+  {id: 'bGoal', name: 'Goal bonus', row: 'Goals', unit: 'goals', one: 'goal'},
+  {id: 'bAst', name: 'Assist bonus', row: 'Assists', unit: 'assists', one: 'assist'},
+  {id: 'bApp', name: 'Appearance bonus', row: 'Appearances', unit: 'appearances', one: 'appearance'},
+  {id: 'bStart', name: 'Start bonus', row: 'Starts', unit: 'starts', one: 'start'}
+];
+const EX = {bWin: 500, bCS: 250, bGoal: 500, bAst: 250, bApp: 0, bStart: 0};
+const DEF = {base: 42000, games: 30, starts: 30, mStart: 90, mSub: 25, ...EX, csMin: 60, csShare: 100, xg90: 0.1, xa90: 0.1, pW: 40, pCS: 25};
+const SDEF = {};
+for (const b of B) Object.assign(SDEF, {['t_' + b.id]: 'each', ['n_' + b.id]: 3, ['ts_' + b.id]: 5, ['st_' + b.id]: 500});
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const kfmt = n => n >= 1000 ? '$' + (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : '$' + Math.round(n);
+const cnum = c => Math.abs(c - Math.round(c)) < 1e-9 ? String(Math.round(c)) : c.toFixed(1);
+const span = (a, b) => a === b ? String(a) : `${a}–${b}`;
+const pct = x => Math.round(x * 100) + '%';
+const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let sims = null, bons = null, ev = 0, K = 1.6;
+let D = null, REC = [], cur = null, SEAS = [], RATES = null, PRE = {}, preset = null, cutNow = 60;
+
+$('trig').innerHTML = B.map(b => `<div class="trig">
+  <label for="t_${b.id}">${b.name}<select id="t_${b.id}"><option value="each">Per ${b.one} (standard)</option><option value="every">Every N ${b.unit}</option><option value="esc">Escalator</option></select></label>
+  <div class="two" id="pe_${b.id}" hidden><label for="n_${b.id}">Pays every N ${b.unit}<input id="n_${b.id}" type="number" min="1" step="1" value="3"></label></div>
+  <div class="two" id="px_${b.id}" hidden><label for="ts_${b.id}">${b.row} per tier<input id="ts_${b.id}" type="number" min="1" step="1" value="5"></label><label for="st_${b.id}">Raise per tier<span class="money"><span>$</span><input id="st_${b.id}" type="number" min="0" step="250" value="500"></span></label></div>
+  <p class="hint" id="d_${b.id}"></p>
+</div>`).join('');
+
+// ---------- match odds and player profiles ----------
+const pmf15 = l => { const a = []; let c = Math.exp(-l); for (let k = 0; k <= 15; k++) { a.push(c); c = c * l / (k + 1); } return a; };
+function odds(lf, la) {
+  const F = pmf15(lf), A = pmf15(la);
+  let w = 0, d = 0;
+  for (let i = 0; i < F.length; i++) { d += F[i] * A[i]; for (let j = 0; j < i; j++) w += F[i] * A[j]; }
+  const cs = Math.exp(-la);
+  return {pw: w, pd: d, pcs: cs, pwcs: (1 - Math.exp(-lf)) * cs, xp: 3 * w + d};
+}
+const TG = new Map();
+function teamGames(S, t) {
+  const key = S.id + ':' + t;
+  if (!TG.has(key)) TG.set(key, S.gl[t].map(gi => {
+    const g = S.games[gi], h = g[1] === t, xf = h ? g[5] : g[6], xa = h ? g[6] : g[5];
+    return {d: g[0], opp: S.teams[h ? g[2] : g[1]][0], ha: h ? 'H' : 'A', gf: h ? g[3] : g[4], ga: h ? g[4] : g[3], xf, xa, ...odds(xf, xa)};
+  }));
+  return TG.get(key);
+}
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+function prof(r) {
+  if (r.P) return r.P;
+  const G = teamGames(r.S, r.t).map((g, k) => ({...g, m: r.m[k]}));
+  const apps = G.filter(g => g.m > 0), M = r.min, on = M / 90, off = sum(G, g => 90 - g.m) / 90, own = M >= 450;
+  const wt = own ? (g => g.m) : (() => 1), W = sum(G, wt) || 1;
+  const on90 = f => on ? sum(G, g => f(g) * g.m / 90) / on : 0, off90 = f => off ? sum(G, g => f(g) * (90 - g.m) / 90) / off : 0;
+  const side = f => ({xf: f(g => g.xf), xa: f(g => g.xa), xp: f(g => g.xp), pw: f(g => g.pw)});
+  const Wn = apps.filter(g => g.gf > g.ga).length, Dn = apps.filter(g => g.gf === g.ga).length;
+  return r.P = {
+    G, apps, n: apps.length, nG: G.length, starts: apps.filter(g => g.m > 45).length, M, own,
+    pW: sum(G, g => g.pw * wt(g)) / W, pCS: sum(G, g => g.pcs * wt(g)) / W, pWCS: sum(G, g => g.pwcs * wt(g)) / W,
+    xg90: M ? r.xg / M * 90 : 0, xa90: M ? r.xa / M * 90 : 0,
+    on: {...side(on90), n: on}, off: {...side(off90), n: off},
+    W: Wn, D: Dn, L: apps.length - Wn - Dn, cs: apps.filter(g => g.ga === 0).length,
+    xW: sum(apps, g => g.pw), xP: sum(apps, g => g.xp), xWon: sum(G, g => g.pw * g.m / 90), xPon: sum(G, g => g.xp * g.m / 90)
+  };
+}
+const pool = r => REC.filter(x => x.lg === r.lg && x.yr === r.yr && x.pos === r.pos && x.min >= 900);
+function rankOf(r) {
+  const P = pool(r);
+  if (r.min < 900 || r.pos === 'GK' || P.length < 5) return null;
+  const by = f => 1 + P.filter(x => f(x) > f(r) + 1e-12).length;
+  return {N: P.length, both: by(x => (x.xg + x.xa) / x.min), xa: by(x => x.xa / x.min), xg: by(x => x.xg / x.min)};
+}
+function posAvg(r) {
+  const P = pool(r), m = sum(P, x => x.min);
+  return m ? {xg90: sum(P, x => x.xg) / m * 90, xa90: sum(P, x => x.xa) / m * 90, n: P.length} : null;
+}
+const others = r => REC.filter(x => x.yr !== r.yr && x.name === r.name).sort((a, b) => b.min - a.min).slice(0, 1);
+const topOf = (S, t) => REC.filter(x => x.S === S && x.t === t).sort((a, b) => b.min - a.min)[0];
+
+// ---------- usage presets ----------
+function usage(list) {
+  const cut = parseFloat($('csMin').value) || 0;
+  let n = 0, k = 0, ns = 0, ms = 0, nb = 0, mb = 0;
+  for (const x of list) for (const m of x.m) if (m > 0) { n++; if (m >= cut) k++; if (m > 45) { ns++; ms += m; } else { nb++; mb += m; } }
+  const per = v => Math.round(v / list.length);
+  return {games: per(n), starts: per(ns), mStart: ns ? Math.round(ms / ns) : 90, mSub: nb ? Math.round(mb / nb) : DEF.mSub, csShare: n ? Math.round(k / n * 1000) / 10 : 0};
+}
+function buildPresets() {
+  const n = cur ? Math.max(prof(cur).nG, 30) : 30;
+  PRE = {full: () => ({games: n, starts: n, mStart: 90, mSub: parseFloat($('mSub').value) || DEF.mSub, csShare: 100})};
+  let html = '<button type="button" data-p="full">Every game, 90 min</button>';
+  for (const s of SEAS) { PRE['y' + s.yr] = () => usage([s]); html += `<button type="button" data-p="y${s.yr}">${s.yr} usage</button>`; }
+  if (SEAS.length > 1) { PRE.avg = () => usage(SEAS); html += '<button type="button" data-p="avg">Two-season average</button>'; }
+  $('presets').innerHTML = html + '<button type="button" id="reset">Reset all</button>';
+  markPreset();
+}
+function markPreset() { document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === preset))); }
+
+// ---------- bonus maths ----------
+function derive(v) {
+  v.subs = v.games - v.starts;
+  v.totMin = v.starts * v.mStart + v.subs * v.mSub;
+  v.mins = v.games ? v.totMin / v.games : 0;
+  return v;
+}
+function pay(s, A, k) {
+  if (s.t === 'every') return A * Math.floor(k / s.n);
+  if (s.t === 'esc') { const f = Math.floor(k / s.T), r = k - f * s.T; return s.T * (f * A + s.S * f * (f - 1) / 2) + r * (A + f * s.S); }
+  return A * k;
+}
+const unit = (s, k) => s.t === 'every' ? Math.floor(k / s.n) : k;
+function binom(n, p) {
+  const a = new Array(n + 1).fill(0);
+  if (p <= 0) { a[0] = 1; return a; }
+  if (p >= 1) { a[n] = 1; return a; }
+  let c = Math.pow(1 - p, n); a[0] = c;
+  for (let k = 1; k <= n; k++) { c = c * (n - k + 1) / k * p / (1 - p); a[k] = c; }
+  return a;
+}
+function poisPmf(l) {
+  const a = [], top = Math.ceil(l + 10 * Math.sqrt(l) + 15);
+  let c = Math.exp(-l);
+  for (let k = 0; k <= top; k++) { a.push(c); c = c * l / (k + 1); }
+  return a;
+}
+function point(n) { const a = new Array(n + 1).fill(0); a[n] = 1; return a; }
+function lines(v) {
+  const f = v.totMin / 90;
+  const dist = [binom(v.games, v.pW), binom(v.games, v.csShare * v.pCS), poisPmf(f * v.xg90), poisPmf(f * v.xa90), point(v.games), point(v.starts)];
+  return B.map((b, i) => {
+    const s = v.s[b.id], A = v[b.id];
+    let e = 0, u = 0, c = 0;
+    dist[i].forEach((p, k) => { e += p * pay(s, A, k); u += p * unit(s, k); c += p * k; });
+    return {...b, s, A, ev: e, lev: u, cnt: c};
+  });
+}
+const rowText = l => l.s.t === 'every' ? `${cnum(l.cnt)} ${l.unit} expected, ${money(l.A)} every ${l.s.n}`
+  : l.s.t === 'esc' ? `${cnum(l.cnt)} ${l.unit} expected, ${money(l.A)} rising ${money(l.s.S)} every ${l.s.T}`
+  : `${cnum(l.cnt)} ${l.unit} × ${money(l.A)}`;
+function syncTriggers(v) {
+  for (const b of B) {
+    const s = v.s[b.id], A = v[b.id], T = s.T;
+    $('pe_' + b.id).hidden = s.t !== 'every';
+    $('px_' + b.id).hidden = s.t !== 'esc';
+    $('tag_' + b.id).textContent = s.t === 'every' ? `every ${s.n}` : s.t === 'esc' ? 'first tier' : '';
+    $('d_' + b.id).textContent = s.t === 'every'
+      ? `${money(A)} each time the player reaches another ${s.n} ${s.n === 1 ? b.one : b.unit} (${s.n}, ${2 * s.n}, ${3 * s.n} and so on).`
+      : s.t === 'esc'
+      ? `${b.row} ${span(1, T)}: ${money(A)} each; ${span(T + 1, 2 * T)}: ${money(A + s.S)} each; ${span(2 * T + 1, 3 * T)}: ${money(A + 2 * s.S)} each; and so on.`
+      : `${money(A)} for every ${b.one}.`;
+  }
+}
+function read() {
+  const v = {};
+  for (const id in DEF) { const x = parseFloat($(id).value); v[id] = isFinite(x) ? Math.max(0, x) : 0; }
+  v.games = Math.min(40, Math.round(v.games));
+  v.starts = Math.min(v.games, Math.round(v.starts));
+  v.mStart = Math.min(90, v.mStart);
+  v.mSub = Math.min(90, v.mSub);
+  v.pW = Math.min(100, v.pW) / 100;
+  v.pCS = Math.min(100, v.pCS) / 100;
+  v.csShare = Math.min(100, v.csShare) / 100;
+  v.s = {};
+  for (const b of B) {
+    const whole = p => { const y = Math.round(parseFloat($(p + b.id).value)); return y >= 1 ? y : 1; };
+    v.s[b.id] = {t: $('t_' + b.id).value, n: whole('n_'), T: whole('ts_'), S: Math.max(0, parseFloat($('st_' + b.id).value) || 0)};
+  }
+  return derive(v);
+}
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pois(l, r) { const L = Math.exp(-l); let k = 0, p = r(); while (p > L) { k++; p *= r(); } return k; }
+function simulate(v) {
+  const r = rng(20261121), N = 20000, tot = new Float64Array(N), bon = new Float64Array(N), S = v.s;
+  const wc = Math.min(v.pW, v.pCS, v.pW * v.pCS * K), d0 = Math.max(0, Math.min(v.pCS - wc, 1 - v.pW));
+  const c1 = wc, c2 = v.pW, c3 = v.pW + d0;
+  const pg = v.games ? v.totMin / 90 / v.games : 0, lg = v.xg90 * pg, la = v.xa90 * pg;
+  const needG = v.bGoal > 0 && lg > 0, needA = v.bAst > 0 && la > 0;
+  const fixed = pay(S.bApp, v.bApp, v.games) + pay(S.bStart, v.bStart, v.starts);
+  for (let s = 0; s < N; s++) {
+    let w = 0, c = 0, gl = 0, ast = 0;
+    for (let g = 0; g < v.games; g++) {
+      const u = r(), e = r() < v.csShare;
+      if (u < c1) { w++; if (e) c++; } else if (u < c2) w++; else if (u < c3 && e) c++;
+      if (needG) gl += pois(lg, r);
+      if (needA) ast += pois(la, r);
+    }
+    const t = fixed + pay(S.bWin, v.bWin, w) + pay(S.bCS, v.bCS, c) + pay(S.bGoal, v.bGoal, gl) + pay(S.bAst, v.bAst, ast);
+    bon[s] = t; tot[s] = t + v.base;
+  }
+  return {tot: tot.sort(), bon: bon.sort()};
+}
+const q = (a, p) => a[Math.min(a.length - 1, Math.floor(p * a.length))];
+
+// ---------- season history ----------
+function past(v) {
+  if (!cur) return;
+  cutNow = v.csMin;
+  const P = (id, k) => pay(v.s[id], v[id], k);
+  const bonusOf = w => lines(w).reduce((s, l) => s + l.ev, 0);
+  const S = SEAS.map(r => {
+    const p = prof(r), u = usage([r]);
+    const csq = p.apps.filter(g => g.ga === 0 && g.m >= v.csMin).length, reach = p.apps.filter(g => g.m >= v.csMin).length;
+    const paid = P('bWin', p.W) + P('bCS', csq) + P('bGoal', r.g) + P('bAst', r.a) + P('bApp', p.n) + P('bStart', p.starts);
+    const exp = bonusOf(derive({...v, games: u.games, starts: u.starts, mStart: u.mStart, mSub: u.mSub, csShare: u.csShare / 100}));
+    const avg = l => l.length ? Math.round(sum(l, g => g.m) / l.length) : 0;
+    return {r, p, csq, reach, paid, exp, sAvg: avg(p.apps.filter(g => g.m > 45)), bAvg: avg(p.apps.filter(g => g.m <= 45))};
+  });
+  const nG = Math.max(prof(cur).nG, 30);
+  const full = bonusOf(derive({...v, games: nG, starts: nG, mStart: 90, csShare: 1}));
+  const ex = s => v.bApp || v.bStart ? `${s.p.n} apps, ${s.p.starts} starts, ` : '';
+  const lad = [
+    ...S.map(s => [`${s.r.yr}, actual`, s.paid, `${ex(s)}${plural(s.p.W, 'win', 'wins')}, ${plural(s.csq, 'clean sheet', 'clean sheets')}, ${plural(s.r.g, 'goal', 'goals')}, ${plural(s.r.a, 'assist', 'assists')}`]),
+    ...S.map(s => [`Expected, ${s.r.yr} minutes`, s.exp, `${s.p.n} apps, ${s.p.starts} starts, ${s.reach} at ${v.csMin}+ min`]),
+    ['Expected, every game 90 min', full, `${nG} apps and starts, all full matches`]
+  ];
+  const top = Math.max(1, ...lad.map(l => l[1]));
+  $('ladder').innerHTML = lad.map((l, i) => `<div class="row${i === lad.length - 1 ? ' best' : ''}"><div><b>${l[0]}</b><small>${l[2]}</small></div><div class="trk"><i style="width:${(l[1] / top * 100).toFixed(1)}%"></i></div><div class="v">${money(l[1])}</div></div>`).join('');
+  const rows = [
+    ['Club', ...S.map(s => esc(s.r.team[2]))],
+    ['Appearances', ...S.map(s => `${s.p.n} of ${s.p.nG}`)],
+    ['Starts / off the bench', ...S.map(s => `${s.p.starts} / ${s.p.n - s.p.starts}`)],
+    ['Minutes', ...S.map(s => s.p.M.toLocaleString('en-US'))],
+    ['Share of available minutes', ...S.map(s => pct(s.p.M / (s.p.nG * 90)))],
+    ['Average minutes per start', ...S.map(s => s.sAvg || '–')],
+    ['Average minutes per sub appearance', ...S.map(s => s.bAvg || '–')],
+    [`Appearances with ${v.csMin}+ min`, ...S.map(s => s.reach)],
+    ['Team record when he played', ...S.map(s => `${s.p.W}-${s.p.D}-${s.p.L}`)],
+    [`Clean sheets when he played (at ${v.csMin}+ min)`, ...S.map(s => `${s.p.cs} (${s.csq})`)],
+    ['Goals / assists', ...S.map(s => `${s.r.g} / ${s.r.a}`)],
+    ['xA per 90', ...S.map(s => s.p.xa90.toFixed(3))]
+  ];
+  $('seasons').tHead.innerHTML = `<tr><th></th>${S.map(s => `<th>${s.r.yr}</th>`).join('')}</tr>`;
+  $('seasons').tBodies[0].innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  $('legend').innerHTML = `<span><i style="background:var(--bar)"></i>${v.csMin}+ min (clean sheet counts)</span><span><i style="background:var(--mid)"></i>Under ${v.csMin} min</span><span><i style="background:var(--line)"></i>Didn't play</span>`;
+  drawStrips();
+}
+function drawStrips() {
+  SEAS.forEach((r, si) => {
+    const box = $('s' + si);
+    if (!box) return;
+    const svg = box.firstElementChild, W = box.clientWidth, H = box.clientHeight;
+    if (!W) return;
+    const G = prof(r).G, m = {t: 6, b: 22}, ph = H - m.t - m.b, bw = W / G.length, base = m.t + ph;
+    let out = '', last = '', lastX = -99;
+    G.forEach((g, i) => {
+      const x = i * bw, mo = +g.d.slice(0, 2), day = +g.d.slice(3);
+      const tip = `${MON[mo - 1]} ${day}: ${g.ha === 'H' ? 'v' : '@'} ${g.opp} ${g.gf}-${g.ga}, ${g.m ? g.m + ' min' : 'did not play'}`;
+      const h = g.m > 0 ? Math.max(2, g.m / 90 * ph) : 3;
+      const fill = g.m > 0 ? (g.m >= cutNow ? '--bar' : '--mid') : '--line';
+      out += `<rect x="${(x + 1).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="var(${fill})"><title>${esc(tip)}</title></rect>`;
+      if (MON[mo - 1] !== last) { last = MON[mo - 1]; if (x - lastX > 34) { out += `<text x="${(x + 1).toFixed(1)}" y="${H - 5}">${last}</text>`; lastX = x; } }
+    });
+    if (cutNow > 0 && cutNow <= 90) { const cy = (base - cutNow / 90 * ph).toFixed(1); out += `<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="var(--acc)" stroke-dasharray="4 4"/>`; }
+    out += `<line x1="0" x2="${W}" y1="${base + 0.5}" y2="${base + 0.5}" stroke="var(--line)"/>`;
+    svg.innerHTML = out;
+  });
+}
+
+// ---------- player profile (changes only with the player) ----------
+function profile() {
+  const r = cur, p = prof(r), L = LG[r.lg], nm = esc(r.name), club = esc(r.team[1]), pos = POSN[r.pos] || [r.pos, r.pos];
+  const rk = rankOf(r);
+  $('f1').textContent = p.xa90.toFixed(3);
+  $('f2').textContent = p.xg90.toFixed(3);
+  $('f3').textContent = pct(p.pW);
+  $('f4').textContent = pct(p.pCS);
+  $('mname').textContent = r.name;
+  const warn = r.min < 900 ? ` <span class="warn">Under 900 minutes, so per-90 rates are noisy; see Rates used.</span>` : '';
+  $('status').innerHTML = `<b>${nm}</b>, ${esc(pos[0].toLowerCase())}, ${club}: ${p.n} appearances, ${p.M.toLocaleString('en-US')} minutes in the ${r.yr} ${L.short} regular season.${warn}`;
+  $('baseNote').textContent = L.note;
+  $('gamesNote').textContent = `${r.team[2]} played ${p.nG} league matches in ${r.yr}. Starts are capped at games played.`;
+  const pa = posAvg(r);
+  $('rateNote').textContent = (p.own ? `From ${r.name}'s ${r.yr} season. Win and clean-sheet chances are weighted by his minutes in each match.` : `Under 450 minutes, so win and clean-sheet chances use ${r.team[2]}'s season average.`)
+    + (pa ? ` Average for ${L.short} ${pos[1]} with 900+ minutes: ${pa.xg90.toFixed(3)} xG and ${pa.xa90.toFixed(3)} xA per 90.` : '');
+  $('posAvg').hidden = !pa;
+  // headline and tables
+  $('pH').textContent = r.pos === 'GK'
+    ? `${r.name}: ${plural(p.cs, 'clean sheet', 'clean sheets')} in ${plural(p.n, 'appearance', 'appearances')}, ${pct(p.pCS)} expected per match`
+    : rk ? `${(p.xg90 + p.xa90).toFixed(2)} xG + xA per 90 ranks ${r.name} ${ord(rk.both)} of ${rk.N} ${L.short} ${pos[1]}`
+    : `${r.name}: ${p.M.toLocaleString('en-US')} minutes in ${r.yr}, too few to rank against other ${pos[1]}`;
+  $('pLede').textContent = `${r.yr} ${L.name} regular season with ${r.team[1]}: ${plural(p.n, 'appearance', 'appearances')} (${p.starts} starts), ${p.M.toLocaleString('en-US')} minutes. Per 90 means per full match of regulation time.`;
+  const n90 = p.M / 90, per = x => n90 ? (x / n90).toFixed(2) : '–';
+  $('tPlH').textContent = `${r.name}, per 90`;
+  $('tPl').innerHTML = [
+    ['Expected goals (xG)', p.xg90.toFixed(3), r.xg.toFixed(2)],
+    ['Expected assists (xA)', p.xa90.toFixed(3), r.xa.toFixed(2)],
+    ['xG + xA', (p.xg90 + p.xa90).toFixed(3), (r.xg + r.xa).toFixed(2)],
+    ['Shots', per(r.sh), r.sh],
+    ['Key passes', per(r.kp), r.kp],
+    ['Goals / assists', '', `${r.g} / ${r.a}`]
+  ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  const fin = `${r.g} ${r.g === 1 ? 'goal' : 'goals'} from ${r.xg.toFixed(2)} xG and ${plural(r.a, 'assist', 'assists')} from ${r.xa.toFixed(2)} xA.`;
+  $('pNote').textContent = (rk ? `xA per 90 ranks ${ord(rk.xa)} and xG per 90 ${ord(rk.xg)} of ${rk.N} ${L.short} ${pos[1]} with 900+ minutes (${ord(Math.round((rk.N - rk.both) / rk.N * 100))} percentile for both combined). `
+    : r.pos === 'GK' ? 'Goalkeepers are priced on wins and clean sheets. ' : `Under 900 minutes, so not ranked against other ${pos[1]}. `) + fin;
+  $('tOnH').textContent = `${r.team[2]}, per 90, with him on vs off`;
+  const sd = x => (x >= 0 ? '+' : '') + x.toFixed(2);
+  $('tOn').innerHTML = [
+    ['Team xG', p.on.xf.toFixed(2), p.off.xf.toFixed(2)],
+    ['Team xG against', p.on.xa.toFixed(2), p.off.xa.toFixed(2)],
+    ['xG difference', sd(p.on.xf - p.on.xa), sd(p.off.xf - p.off.xa)],
+    ['xPts', p.on.xp.toFixed(2), p.off.xp.toFixed(2)],
+    ['Win chance', pct(p.on.pw), pct(p.off.pw)],
+    ['Sample (90s)', p.on.n.toFixed(1), p.off.n.toFixed(1)]
+  ].map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  const gap = (p.on.xf - p.on.xa) - (p.off.xf - p.off.xa);
+  $('onNote').textContent = 'On-pitch team numbers are pro-rated by his minutes in each match. ' + (p.off.n < 3 ? 'He was rarely off the pitch, so the off figures rest on a small sample.'
+    : p.on.n < 5 ? 'His on-pitch sample is small, so read the gap loosely.'
+    : Math.abs(gap) < 0.15 ? 'The gap is small enough to call even.'
+    : `The club's xG difference was ${Math.abs(gap).toFixed(2)} per 90 ${gap > 0 ? 'better' : 'worse'} with him on.`);
+  $('xw').innerHTML = [
+    [p.xWon.toFixed(1), `xWins in his on-pitch time (${p.on.n.toFixed(1)} × 90)`],
+    [p.xPon.toFixed(1), 'xPts in his on-pitch time'],
+    [`${p.xW.toFixed(1)} vs ${p.W}`, `xWins vs actual wins in the ${p.n} matches he played`],
+    [`${p.xP.toFixed(1)} vs ${3 * p.W + p.D}`, `xPts vs actual points in those matches (${p.W}-${p.D}-${p.L})`]
+  ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  // minutes section
+  const sh = s => prof(s).M / (prof(s).nG * 90);
+  const [a, b] = SEAS.length > 1 ? SEAS : [null, SEAS[0]];
+  $('mH').textContent = a ? `Played ${pct(sh(b))} of available minutes in ${b.yr}, ${sh(b) > sh(a) + 0.02 ? 'up' : sh(b) < sh(a) - 0.02 ? 'down' : 'about level'} from ${pct(sh(a))} in ${a.yr}` : `Played ${pct(sh(b))} of available league minutes in ${b.yr}`;
+  $('strips').innerHTML = SEAS.map((s, i) => { const q2 = prof(s); return `<div><div class="shead"><b>${s.yr}${s.team[0] !== r.team[0] ? ' · ' + esc(s.team[2]) : ''}</b><span>${q2.n} of ${q2.nG} matches, ${q2.M.toLocaleString('en-US')} minutes (${pct(sh(s))} of available)</span></div><div class="strip" id="s${i}" role="img" aria-label="Minutes per match, ${s.yr}"><svg></svg></div></div>`; }).join('');
+  for (let i = 0; i < SEAS.length; i++) ro2.observe($('s' + i));
+  const notes = [];
+  if (a) { const pa2 = prof(a), pb = prof(b); notes.push(`xA per 90 went from ${pa2.xa90.toFixed(3)} in ${a.yr} to ${pb.xa90.toFixed(3)} in ${b.yr}, and xG per 90 from ${pa2.xg90.toFixed(3)} to ${pb.xg90.toFixed(3)}. The calculator uses ${r.yr}.`); }
+  notes.push('League matches only; playoff, USL Cup and U.S. Open Cup games aren\'t included. Starts count appearances over 45 minutes.');
+  $('hNotes').innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join('');
+  $('logSum').textContent = `${r.team[2]} ${r.yr} regular-season game log`;
+  $('log').tBodies[0].innerHTML = p.G.map(g => `<tr><td>${g.d}</td><td>${g.ha === 'H' ? 'v' : '@'} ${esc(g.opp)}</td><td>${g.gf}-${g.ga}</td><td>${g.xf.toFixed(2)}</td><td>${g.xa.toFixed(2)}</td><td>${pct(g.pw)}</td><td>${g.m || '–'}</td></tr>`).join('');
+  $('profSec').hidden = false;
+  $('histSec').hidden = false;
+}
+
+// ---------- picker ----------
+function fillSelects(r) {
+  $('pLg').value = r.lg;
+  $('pYr').innerHTML = Object.keys(D.leagues[r.lg]).sort().reverse().map(y => `<option>${esc(y)}</option>`).join('');
+  $('pYr').value = r.yr;
+  $('pCl').innerHTML = r.S.teams.map((t, i) => `<option value="${i}">${esc(t[1])}</option>`).join('');
+  $('pCl').value = r.t;
+  $('pPl').innerHTML = REC.filter(x => x.S === r.S && x.t === r.t).sort((a, b) => b.min - a.min)
+    .map(x => `<option value="${x.i}">${esc(x.name)} · ${esc(x.pos)} · ${x.min.toLocaleString('en-US')} min</option>`).join('');
+  $('pPl').value = r.i;
+}
+function choose(r) {
+  const prevLg = cur ? cur.lg : 'uslc';
+  cur = r;
+  const p = prof(r);
+  SEAS = [r, ...others(r)].sort((a, b) => a.yr.localeCompare(b.yr));
+  RATES = {xg90: +p.xg90.toFixed(3), xa90: +p.xa90.toFixed(3), pW: +(p.pW * 100).toFixed(1), pCS: +(p.pCS * 100).toFixed(1)};
+  K = p.pW > 0 && p.pCS > 0 ? p.pWCS / (p.pW * p.pCS) : 1;
+  if (r.lg !== prevLg && parseFloat($('base').value) === LG[prevLg].base) $('base').value = LG[r.lg].base;
+  fillSelects(r);
+  preset = 'y' + r.yr;
+  buildPresets();
+  profile();
+  try { window.history.replaceState(null, '', '#' + r.key); } catch (e) {}
+  set({...RATES, ...PRE[preset]()});
+}
+$('pLg').addEventListener('change', e => {
+  const yrs = Object.keys(D.leagues[e.target.value]).sort(), S = D.leagues[e.target.value][yrs.at(-1)];
+  choose(topOf(S, 0));
+});
+$('pYr').addEventListener('change', e => {
+  const S = D.leagues[cur.lg][e.target.value], t = S.teams.findIndex(x => x[0] === cur.team[0]);
+  const same = REC.find(x => x.S === S && x.name === cur.name);
+  choose(same || topOf(S, t >= 0 ? t : 0));
+});
+$('pCl').addEventListener('change', e => choose(topOf(cur.S, +e.target.value)));
+$('pPl').addEventListener('change', e => choose(REC[+e.target.value]));
+
+// ---------- render ----------
+function update() {
+  const v = read();
+  $('mStartOut').value = v.mStart;
+  $('mSubOut').value = v.mSub;
+  $('minsNote').textContent = `${plural(v.subs, 'sub appearance', 'sub appearances')}, ${Math.round(v.mins)} min per game on average, ${Math.round(v.totMin).toLocaleString('en-US')} minutes in all.`;
+  syncTriggers(v);
+  const L = lines(v), bonus = L.reduce((s, l) => s + l.ev, 0);
+  ev = v.base + bonus;
+  const top = Math.max(1, ...L.map(l => l.ev));
+  $('rows').innerHTML = L.map(l => `<div class="row"><div><b>${l.row}</b><small>${rowText(l)}</small></div><div class="trk"><i style="width:${(l.ev / top * 100).toFixed(1)}%"></i></div><div class="v">${money(l.ev)}</div></div>`).join('');
+  $('ev').textContent = money(ev);
+  $('ev2').textContent = money(ev);
+  $('baseV').textContent = money(v.base);
+  $('bonV').textContent = money(bonus);
+  const whole = Math.max(1, ev);
+  $('spB').style.width = (v.base / whole * 100).toFixed(1) + '%';
+  $('spX').style.width = (bonus / whole * 100).toFixed(1) + '%';
+  const inc = Math.max(0, parseFloat($('inc').value) || 0);
+  const Lv = [...L.map(l => ({n: l.name, c: l.lev, esc: l.s.t === 'esc'})), {n: 'Base salary', c: 1, base: true}].sort((a, b) => b.c - a.c);
+  const levTop = Math.max(Lv[0].c, 1e-9);
+  $('lev').innerHTML = Lv.map((x, i) => `<div class="row${i === 0 && !x.base ? ' best' : ''}"><div><b>${x.n}</b><small>${x.base ? '$1.00 a season per $1, guaranteed' : x.c > 0 ? '$' + x.c.toFixed(2) + ' a season per $1' + (x.esc ? ' on every tier' : '') : 'Pays nothing at these minutes'}</small>${x.c > 0 ? `<small>Raise ${money(1000 / x.c)} to add $1k</small>` : ''}</div><div class="trk"><i style="width:${(x.c / levTop * 100).toFixed(1)}%"></i></div><div class="v">+${money(inc * x.c)}</div></div>`).join('');
+  const nz = Lv.filter(x => !x.base && x.c > 0);
+  const best = nz[0], worst = nz.at(-1);
+  $('pushFind').textContent = nz.length > 1
+    ? `A dollar on the ${best.n.toLowerCase()} is worth $${best.c.toFixed(2)} a season; a dollar on the ${worst.n.toLowerCase()} is worth $${worst.c.toFixed(2)}. Each extra expected dollar costs the club the same on any line, so if they offer a swap, $100 off the ${best.n.toLowerCase()} should buy at least ${money(100 * best.c / worst.c)} on the ${worst.n.toLowerCase()}, or ${money(100 * best.c)} of base salary.`
+    : nz.length === 1 ? `A dollar on the ${best.n.toLowerCase()} is worth $${best.c.toFixed(2)} a season, so $100 off it should buy at least ${money(100 * best.c)} of base salary.`
+    : 'Add games and minutes to see where a raise pays most.';
+  const sim = simulate(v);
+  sims = sim.tot; bons = sim.bon;
+  $('range').textContent = v.games && bonus > 0
+    ? `In 80% of simulated seasons total comp lands between ${money(q(sims, 0.1))} and ${money(q(sims, 0.9))}, with bonuses between ${money(q(bons, 0.1))} and ${money(q(bons, 0.9))}. Bonuses work out to about ${money(bonus / v.games)} per game played.`
+    : 'Add games and a bonus amount to see how much the season could swing.';
+  if (cur) {
+    const p = prof(cur), P = (id, k) => pay(v.s[id], v[id], k);
+    const CS = p.apps.filter(g => g.ga === 0 && g.m >= v.csMin).length;
+    const paid = P('bWin', p.W) + P('bCS', CS) + P('bGoal', cur.g) + P('bAst', cur.a) + P('bApp', p.n) + P('bStart', p.starts);
+    $('actual').innerHTML = `On ${esc(cur.name)}'s real ${cur.yr} regular season (${p.n} appearances and ${p.starts} starts: ${plural(p.W, 'win', 'wins')}, ${plural(CS, 'clean sheet', 'clean sheets')} at ${v.csMin}+ min, ${plural(cur.g, 'goal', 'goals')}, ${plural(cur.a, 'assist', 'assists')}) these bonus terms would have paid <strong>${money(paid)}</strong>, or ${money(paid + v.base)} with base salary.`;
+  }
+  past(v);
+  draw();
+}
+function draw() {
+  const box = $('hist'), svg = box.firstElementChild, W = box.clientWidth, H = box.clientHeight;
+  if (!sims || !W) return;
+  const lo = q(sims, 0.002), hi = q(sims, 0.998);
+  if (!(hi > lo)) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">The spread appears once a bonus is set</text>`; return; }
+  const st = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000].find(x => (hi - lo) / x <= (W < 520 ? 18 : 28)) || 100000;
+  const i0 = Math.floor(lo / st), nb = Math.floor(hi / st) - i0 + 1, cnt = new Array(nb).fill(0);
+  for (const x of sims) { const i = Math.floor(x / st) - i0; if (i >= 0 && i < nb) cnt[i]++; }
+  const m = {l: 8, r: 8, t: 34, b: 28}, pw = W - m.l - m.r, ph = H - m.t - m.b, bw = pw / nb, mx = Math.max(...cnt);
+  const p10 = q(sims, 0.1), p90 = q(sims, 0.9);
+  let out = '';
+  cnt.forEach((c, i) => {
+    const v0 = (i0 + i) * st, h = c / mx * ph, inMid = v0 + st > p10 && v0 <= p90;
+    out += `<rect x="${(m.l + i * bw + 1).toFixed(1)}" y="${(m.t + ph - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="var(${inMid ? '--bar' : '--soft'})"/>`;
+  });
+  const every = Math.ceil(nb / (W < 520 ? 4 : 7));
+  for (let i = 0; i < nb; i += every) out += `<text x="${(m.l + i * bw + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${kfmt((i0 + i) * st)}</text>`;
+  const ex = m.l + (ev / st - i0) * bw + (st >= 1000 && ev % st === 0 ? bw / 2 : 0);
+  const anchor = ex > W - 110 ? 'end' : ex < 110 ? 'start' : 'middle';
+  out += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ph + 0.5}" y2="${m.t + ph + 0.5}" stroke="var(--line)"/>`;
+  out += `<line x1="${ex.toFixed(1)}" x2="${ex.toFixed(1)}" y1="${m.t - 6}" y2="${m.t + ph}" stroke="var(--acc)" stroke-width="2"/>`;
+  out += `<text class="evl" x="${ex.toFixed(1)}" y="${m.t - 12}" text-anchor="${anchor}">Expected ${kfmt(ev)}</text>`;
+  svg.innerHTML = out;
+}
+
+// ---------- events ----------
+function ruleShare() {
+  const n = x => Math.max(0, parseFloat($(x).value) || 0);
+  const g = Math.round(n('games')), s = Math.min(g, Math.round(n('starts'))), cut = n('csMin');
+  return g ? Math.round(((n('mStart') >= cut ? s : 0) + (n('mSub') >= cut ? g - s : 0)) / g * 1000) / 10 : 0;
+}
+$('f').addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'csShare') { preset = null; markPreset(); }
+  else if (id === 'csMin' && preset && preset !== 'full' && PRE[preset]) $('csShare').value = PRE[preset]().csShare;
+  else if (['games', 'starts', 'mStart', 'mSub', 'csMin'].includes(id)) { preset = null; markPreset(); $('csShare').value = ruleShare(); }
+  update();
+});
+$('inc').addEventListener('input', update);
+$('f').addEventListener('submit', e => e.preventDefault());
+const set = o => { for (const id in o) $(id).value = o[id]; update(); };
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'reset') {
+    $('csMin').value = DEF.csMin;
+    preset = cur ? 'y' + cur.yr : 'full';
+    markPreset();
+    set({...DEF, base: LG[cur ? cur.lg : 'uslc'].base, ...SDEF, ...(RATES || {}), ...PRE[preset]()});
+    return;
+  }
+  preset = b.dataset.p;
+  markPreset();
+  set(PRE[preset]());
+});
+$('resetRates').addEventListener('click', () => RATES && set(RATES));
+$('posAvg').addEventListener('click', () => { const pa = cur && posAvg(cur); if (pa) set({xg90: +pa.xg90.toFixed(3), xa90: +pa.xa90.toFixed(3)}); });
+const ro = new ResizeObserver(draw);
+ro.observe($('hist'));
+const ro2 = new ResizeObserver(drawStrips);
+window.addEventListener('hashchange', () => { const r = REC.find(x => x.key === location.hash.slice(1)); if (r && r !== cur) choose(r); });
+
+// ---------- data ----------
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function boot(d) {
+  D = d;
+  const AL = d.enc;
+  for (const lg in d.leagues) for (const yr in d.leagues[lg]) {
+    const S = d.leagues[lg][yr];
+    Object.assign(S, {id: lg + yr, lg, yr});
+    S.gl = S.teams.map((_, t) => S.games.map((g, i) => g[1] === t || g[2] === t ? i : -1).filter(i => i >= 0));
+    for (const p of S.players) {
+      const m = [...p[3]].map(c => AL.indexOf(c));
+      REC.push({lg, yr, S, name: p[0], t: p[1], team: S.teams[p[1]], pos: p[2], m, min: m.reduce((a, b) => a + b, 0), xg: p[4], xa: p[5], g: p[6], a: p[7], sh: p[8], kp: p[9]});
+    }
+  }
+  REC.forEach((r, i) => { r.i = i; r.key = [r.lg, r.yr, r.team[0], slug(r.name)].join('-').toLowerCase(); });
+  const fromHash = REC.find(x => x.key === location.hash.slice(1));
+  const star = REC.filter(x => x.lg === 'uslc' && x.min >= 1500).sort((a, b) => b.yr.localeCompare(a.yr) || (b.xg + b.xa) / b.min - (a.xg + a.xa) / a.min)[0];
+  choose(fromHash || star || REC[0]);
+}
+preset = 'full';
+PRE = {full: () => ({games: 30, starts: 30, mStart: 90, mSub: DEF.mSub, csShare: 100})};
+$('presets').innerHTML = '<button type="button" data-p="full" aria-pressed="true">Every game, 90 min</button><button type="button" id="reset">Reset all</button>';
+update();
+fetch('usl-comp-data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(boot).catch(() => {
+  $('status').innerHTML = '<span class="warn">The player data didn\'t load.</span> The calculator still works: enter your own rates under Rates used.';
+});
+}
+</script>
+</body>
+</html>
