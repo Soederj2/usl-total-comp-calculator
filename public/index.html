@@ -69,6 +69,15 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .trig:last-child{border-bottom:0}
 .trig .hint{margin:-8px 0 12px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
+.tier{display:grid;grid-template-columns:2.9em 3.8em minmax(0,1fr) 6.6em 36px;align-items:center;gap:6px 8px;margin-bottom:8px;font-size:15px;line-height:1.25}
+.tier .rest{grid-column:3/-1}
+.tier input[type=number]{width:100%;padding:7px 8px}
+.tier .money input{width:100%;padding-left:4px}
+.tier .x{min-height:36px;width:36px;padding:0;font-size:16px;line-height:1}
+.tierbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 12px}
+.tierbar .after{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-weight:400;font-size:14px}
+.tierbar select{width:auto;min-height:36px;padding:6px 8px;font-size:14px}
+button.sm{min-height:36px;padding:6px 12px;font-size:13px}
 .res{display:grid;gap:14px}
 .lab{font-weight:600;color:var(--mut)}
 .big{font-size:clamp(52px,7vw,84px);color:var(--acc);white-space:nowrap}
@@ -201,7 +210,7 @@ dialog.intro::backdrop{background:rgba(7,15,38,.62)}
       <p class="hint" style="margin:-6px 0 16px">Bonus amounts start as examples. Enter the terms in your offer.</p>
       <details class="rates adv" id="adv">
         <summary>Advanced triggers</summary>
-        <p class="hint" style="margin:6px 0 0">Standard pays a flat amount per event. Switch any bonus to pay every N events, or to an escalator that pays more per event in each new tier. The amount above becomes the payment per trigger, or the first-tier rate.</p>
+        <p class="hint" style="margin:6px 0 0">Standard pays a flat amount per event. Switch any bonus to pay every N events, or to an escalator with your own tiers: the amount above pays for the first tier, and each later tier sets how many events it covers and what each one pays.</p>
         <div id="trig"></div>
       </details>
       <div class="two">
@@ -353,7 +362,7 @@ const B = [
 const EX = {bWin: 500, bCS: 250, bGoal: 500, bAst: 250, bApp: 0, bStart: 0};
 const DEF = {base: 42000, games: 30, starts: 30, mStart: 90, mSub: 25, ...EX, csMin: 60, csShare: 100, xg90: 0.1, xa90: 0.1, pW: 40, pCS: 25};
 const SDEF = {};
-for (const b of B) Object.assign(SDEF, {['t_' + b.id]: 'each', ['n_' + b.id]: 3, ['ts_' + b.id]: 5, ['st_' + b.id]: 500});
+for (const b of B) Object.assign(SDEF, {['t_' + b.id]: 'each', ['n_' + b.id]: 3, ['ts_' + b.id]: 5, ['af_' + b.id]: 'keep'});
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const kfmt = n => n >= 1000 ? '$' + (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : '$' + Math.round(n);
 const cnum = c => Math.abs(c - Math.round(c)) < 1e-9 ? String(Math.round(c)) : c.toFixed(1);
@@ -366,11 +375,33 @@ let sims = null, bons = null, ev = 0, K = 1.6;
 let D = null, REC = [], cur = null, SEAS = [], RATES = null, PRE = {}, preset = null, cutNow = 60;
 
 $('trig').innerHTML = B.map(b => `<div class="trig">
-  <label for="t_${b.id}">${b.name}<select id="t_${b.id}"><option value="each">Per ${b.one} (standard)</option><option value="every">Every N ${b.unit}</option><option value="esc">Escalator</option></select></label>
+  <label for="t_${b.id}">${b.name}<select id="t_${b.id}"><option value="each">Per ${b.one} (standard)</option><option value="every">Every N ${b.unit}</option><option value="esc">Escalator (custom tiers)</option></select></label>
   <div class="two" id="pe_${b.id}" hidden><label for="n_${b.id}">Pays every N ${b.unit}<input id="n_${b.id}" type="number" min="1" step="1" value="3"></label></div>
-  <div class="two" id="px_${b.id}" hidden><label for="ts_${b.id}">${b.row} per tier<input id="ts_${b.id}" type="number" min="1" step="1" value="5"></label><label for="st_${b.id}">Raise per tier<span class="money"><span>$</span><input id="st_${b.id}" type="number" min="0" step="250" value="500"></span></label></div>
+  <div id="px_${b.id}" hidden>
+    <div class="tier"><span>First</span><input id="ts_${b.id}" type="number" min="1" step="1" value="5" aria-label="${b.row} in the first tier"><span class="rest">${b.unit} at the amount above</span></div>
+    <div id="xt_${b.id}"></div>
+    <div class="tierbar"><button type="button" class="sm" data-add="${b.id}">Add a tier</button><label class="after" for="af_${b.id}">After the last tier<select id="af_${b.id}"><option value="keep">keep paying the last rate</option><option value="stop">stop paying</option></select></label></div>
+  </div>
   <p class="hint" id="d_${b.id}"></p>
 </div>`).join('');
+const BY = Object.fromEntries(B.map(b => [b.id, b]));
+const tierRow = (id, n, r) => `<div class="tier"><span>Next</span><input type="number" min="1" step="1" value="${n}" data-k="n" aria-label="${BY[id].row} in this tier"><span>${BY[id].unit} at</span><span class="money"><span>$</span><input type="number" min="0" step="250" value="${r}" data-k="r" aria-label="Pay per ${BY[id].one} in this tier"></span><button type="button" class="x" data-del="1" aria-label="Remove this tier">×</button></div>`;
+function ensureTiers(id) {
+  const box = $('xt_' + id);
+  if (box.children.length) return;
+  const A = Math.max(0, parseFloat($(id).value) || 0);
+  box.innerHTML = tierRow(id, 5, A + 500) + tierRow(id, 5, A + 750);
+}
+$('trig').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]'), del = e.target.closest('[data-del]');
+  if (add) {
+    const id = add.dataset.add, box = $('xt_' + id), rows = box.querySelectorAll('.tier');
+    if (rows.length >= 8) return;
+    const last = rows.length ? parseFloat(rows[rows.length - 1].querySelector('[data-k=r]').value) || 0 : parseFloat($(id).value) || 0;
+    box.insertAdjacentHTML('beforeend', tierRow(id, 5, last + 250));
+    update();
+  } else if (del) { del.closest('.tier').remove(); update(); }
+});
 
 // ---------- match odds and player profiles ----------
 const pmf15 = l => { const a = []; let c = Math.exp(-l); for (let k = 0; k <= 15; k++) { a.push(c); c = c * l / (k + 1); } return a; };
@@ -450,10 +481,18 @@ function derive(v) {
 }
 function pay(s, A, k) {
   if (s.t === 'every') return A * Math.floor(k / s.n);
-  if (s.t === 'esc') { const f = Math.floor(k / s.T), r = k - f * s.T; return s.T * (f * A + s.S * f * (f - 1) / 2) + r * (A + f * s.S); }
+  if (s.t === 'esc') {
+    const tiers = [{n: s.T, r: A}, ...s.X];
+    let left = k, out = 0;
+    for (const t of tiers) { const c = Math.min(left, t.n); out += c * t.r; left -= c; if (!left) break; }
+    if (left > 0 && !s.stop) out += left * tiers.at(-1).r;
+    return out;
+  }
   return A * k;
 }
-const unit = (s, k) => s.t === 'every' ? Math.floor(k / s.n) : k;
+const cap = s => s.T + s.X.reduce((a, t) => a + t.n, 0);
+// payout per $1 added to the amount (for an escalator, to every tier)
+const unit = (s, k) => s.t === 'every' ? Math.floor(k / s.n) : s.t === 'esc' && s.stop ? Math.min(k, cap(s)) : k;
 function binom(n, p) {
   const a = new Array(n + 1).fill(0);
   if (p <= 0) { a[0] = 1; return a; }
@@ -480,8 +519,14 @@ function lines(v) {
   });
 }
 const rowText = l => l.s.t === 'every' ? `${cnum(l.cnt)} ${l.unit} expected, ${money(l.A)} every ${l.s.n}`
-  : l.s.t === 'esc' ? `${cnum(l.cnt)} ${l.unit} expected, ${money(l.A)} rising ${money(l.s.S)} every ${l.s.T}`
+  : l.s.t === 'esc' ? `${cnum(l.cnt)} ${l.unit} expected, ${1 + l.s.X.length} tiers from ${money(l.A)} to ${money(l.s.X.length ? l.s.X.at(-1).r : l.A)} each`
   : `${cnum(l.cnt)} ${l.unit} × ${money(l.A)}`;
+function escText(b, s, A) {
+  const tiers = [{n: s.T, r: A}, ...s.X];
+  let from = 1;
+  const parts = tiers.map((t, i) => { const p = `${i ? '' : b.row + ' '}${span(from, from + t.n - 1)}: ${money(t.r)} each`; from += t.n; return p; });
+  return parts.join('; ') + (s.stop ? `; nothing after ${from - 1}.` : `; ${money(tiers.at(-1).r)} each after that.`);
+}
 function syncTriggers(v) {
   for (const b of B) {
     const s = v.s[b.id], A = v[b.id], T = s.T;
@@ -491,7 +536,7 @@ function syncTriggers(v) {
     $('d_' + b.id).textContent = s.t === 'every'
       ? `${money(A)} each time the player reaches another ${s.n} ${s.n === 1 ? b.one : b.unit} (${s.n}, ${2 * s.n}, ${3 * s.n} and so on).`
       : s.t === 'esc'
-      ? `${b.row} ${span(1, T)}: ${money(A)} each; ${span(T + 1, 2 * T)}: ${money(A + s.S)} each; ${span(2 * T + 1, 3 * T)}: ${money(A + 2 * s.S)} each; and so on.`
+      ? escText(b, s, A)
       : `${money(A)} for every ${b.one}.`;
   }
 }
@@ -507,8 +552,9 @@ function read() {
   v.csShare = Math.min(100, v.csShare) / 100;
   v.s = {};
   for (const b of B) {
-    const whole = p => { const y = Math.round(parseFloat($(p + b.id).value)); return y >= 1 ? y : 1; };
-    v.s[b.id] = {t: $('t_' + b.id).value, n: whole('n_'), T: whole('ts_'), S: Math.max(0, parseFloat($('st_' + b.id).value) || 0)};
+    const int = x => { const y = Math.round(parseFloat(x)); return y >= 1 ? y : 1; };
+    const X = [...$('xt_' + b.id).querySelectorAll('.tier')].map(r => ({n: int(r.querySelector('[data-k=n]').value), r: Math.max(0, parseFloat(r.querySelector('[data-k=r]').value) || 0)}));
+    v.s[b.id] = {t: $('t_' + b.id).value, n: int($('n_' + b.id).value), T: int($('ts_' + b.id).value), X, stop: $('af_' + b.id).value === 'stop'};
   }
   return derive(v);
 }
@@ -787,6 +833,7 @@ function ruleShare() {
 }
 $('f').addEventListener('input', e => {
   const id = e.target.id;
+  if (id.startsWith('t_') && e.target.value === 'esc') ensureTiers(id.slice(2));
   if (id === 'csShare') { preset = null; markPreset(); }
   else if (id === 'csMin' && preset && preset !== 'full' && PRE[preset]) $('csShare').value = PRE[preset]().csShare;
   else if (['games', 'starts', 'mStart', 'mSub', 'csMin'].includes(id)) { preset = null; markPreset(); $('csShare').value = ruleShare(); }
@@ -799,6 +846,7 @@ $('presets').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'reset') {
+    for (const x of B) $('xt_' + x.id).innerHTML = '';
     $('csMin').value = DEF.csMin;
     preset = cur ? 'y' + cur.yr : 'full';
     markPreset();
